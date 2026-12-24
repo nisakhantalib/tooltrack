@@ -5,12 +5,14 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.nisakhantalib.tooltrack.web.ApiKeyInterceptor;
+import com.nisakhantalib.tooltrack.web.CookieFlashMapManager;
 import com.nisakhantalib.tooltrack.web.CsrfInterceptor;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.logging.Logger;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.converter.ByteArrayHttpMessageConverter;
@@ -20,6 +22,7 @@ import org.springframework.http.converter.json.MappingJackson2HttpMessageConvert
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewResolverRegistry;
+import org.springframework.web.servlet.FlashMapManager;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurationSupport;
 
 /** Spring MVC: JSP views, static files, JSON date format and the two interceptors. */
@@ -63,5 +66,12 @@ public class WebConfig extends WebMvcConfigurationSupport {
         converters.add(new ByteArrayHttpMessageConverter());
         converters.add(new StringHttpMessageConverter(StandardCharsets.UTF_8));
         converters.add(new MappingJackson2HttpMessageConverter(mapper));
+    }
+
+    /** Flash messages in a cookie, not the session, so they work when the app runs as several copies. */
+    @Override
+    @Bean
+    public FlashMapManager flashMapManager() {
+        return new CookieFlashMapManager();
     }
 }
