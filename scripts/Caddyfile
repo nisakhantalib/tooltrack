@@ -1,0 +1,13 @@
+# One public port in front of two internal servers.
+:{$PORT}
+
+redir / /tooltrack/ 302
+redir /analytics /analytics/ 308
+
+handle_path /analytics/* {
+    reverse_proxy 127.0.0.1:8091
+}
+
+handle {
+    reverse_proxy 127.0.0.1:8080
+}
