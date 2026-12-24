@@ -1,10 +1,12 @@
 # ToolTrack: oilfield tool readiness tracker
 
+[![CI](https://github.com/nisakhantalib/tooltrack/actions/workflows/ci.yml/badge.svg)](https://github.com/nisakhantalib/tooltrack/actions/workflows/ci.yml)
+
 A full-stack web app for an oilfield services company that keeps serialised downhole tools (MWD tools, mud motors, drilling jars, wireline tools, pumps) moving between supply bases and rigs. It answers one question for the operations team: **which tools can go to a rig today, and what is stopping the rest?**
 
 - **Java (Spring Framework on Apache Tomcat):** Spring MVC controllers with JSP/JSTL server-side templates (no JavaScript on the main pages), a REST API, Spring JdbcTemplate with MySQL, and PDF documents built with JasperReports.
 - **PHP module:** certificate-expiry analytics that reads the Java REST API, with a D3.js chart and a printable list.
-- **Tests:** 51 JUnit tests, 12 PHPUnit tests and a 19-step end-to-end smoke test, all run in GitHub Actions.
+- **Tests:** 51 JUnit tests, 12 PHPUnit tests and a 19-step end-to-end smoke test. GitHub Actions runs all three on every push; the smoke test runs against the Docker image.
 
 Personal portfolio project. Every tool, base, rig, serial number and person in the sample data is fictional.
 
@@ -155,7 +157,7 @@ Example error (409):
 | JUnit service tests (26) | `mvn test` | The real services and DAOs on H2 loaded with `schema.sql` and `seed.sql`: dispatch rules, return creates an inspection, transfer lifecycle, certification renews the certificate, tool released when the last work order closes, validation, dashboard counts, PDFs start with `%PDF` |
 | Spring MockMvc tests (19) | `mvn test` | API and pages through the full Spring MVC stack: 201 + Location, 400, 401, 404, 409, CSRF 403, Post/Redirect/Get, PDF downloads |
 | PHPUnit (12) | `composer install && composer test` | Expiry buckets and edges, due per month, due list grouping and sorting, API client errors, HTML escaping |
-| Smoke test (19) | `BASE=http://localhost:8080/tooltrack API_KEY=... ./scripts/smoke-test.sh` | The running app end to end, including a full recertify → dispatch → return cycle, both PDFs, CSRF, XSS escaping and security headers |
+| Smoke test (19) | `BASE=http://localhost:8080/tooltrack API_KEY=... bash scripts/smoke-test.sh` | The running app end to end, including a full recertify → dispatch → return cycle, both PDFs, CSRF, XSS escaping and security headers |
 
 ## Security
 
