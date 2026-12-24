@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="transfer_note" pageWidth="595" pageHeight="842" columnWidth="515" leftMargin="40" rightMargin="40" topMargin="36" bottomMargin="36">
+	<style name="Base" isDefault="true" fontName="DejaVu Sans" fontSize="9" forecolor="#1B2430"/>
+	<style name="Label" style="Base" fontSize="8" forecolor="#5D6B7E"/>
+	<style name="Value" style="Base" fontSize="10" isBold="true"/>
+	<parameter name="REFERENCE" class="java.lang.String"/>
+	<parameter name="STATUS" class="java.lang.String"/>
+	<parameter name="GENERATED" class="java.lang.String"/>
+	<parameter name="FROM_BASE" class="java.lang.String"/>
+	<parameter name="TO_BASE" class="java.lang.String"/>
+	<parameter name="TOOL_SERIAL" class="java.lang.String"/>
+	<parameter name="TOOL_TYPE" class="java.lang.String"/>
+	<parameter name="CERT_DUE" class="java.lang.String"/>
+	<parameter name="REQUESTED_BY" class="java.lang.String"/>
+	<parameter name="REQUESTED_AT" class="java.lang.String"/>
+	<parameter name="ETA" class="java.lang.String"/>
+	<parameter name="SHIPPED_AT" class="java.lang.String"/>
+	<parameter name="RECEIVED_AT" class="java.lang.String"/>
+	<parameter name="NOTE" class="java.lang.String"/>
+	<title>
+		<band height="520" splitType="Stretch">
+			<frame><reportElement mode="Opaque" x="0" y="0" width="515" height="64" backcolor="#13294B"/>
+				<staticText><reportElement style="Label" x="18" y="10" width="300" height="16" forecolor="#B9C6DC"/><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[TOOLTRACK  ·  OILFIELD TOOL READINESS]]></text></staticText>
+				<staticText><reportElement style="Value" x="18" y="28" width="300" height="26" forecolor="#FFFFFF"/><textElement textAlignment="Left" verticalAlignment="Middle"><font size="18" isBold="true"/></textElement><text><![CDATA[Tool Transfer Note]]></text></staticText>
+				<textField><reportElement style="Value" x="300" y="12" width="197" height="22" forecolor="#FFFFFF"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="14" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{REFERENCE}]]></textFieldExpression></textField>
+				<textField><reportElement style="Label" x="300" y="36" width="197" height="16" forecolor="#DBE5F4"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA["Status: " + $P{STATUS} + "   ·   Printed " + $P{GENERATED}]]></textFieldExpression></textField>
+			</frame>
+			<frame><reportElement mode="Opaque" x="0" y="80" width="515" height="70" backcolor="#EAF0F8"/>
+				<staticText><reportElement style="Label" x="18" y="10" width="200" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[FROM]]></text></staticText>
+				<textField><reportElement style="Value" x="18" y="26" width="220" height="20" /><textElement textAlignment="Left" verticalAlignment="Middle"><font size="13" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{FROM_BASE}]]></textFieldExpression></textField>
+				<staticText><reportElement style="Value" x="238" y="22" width="40" height="26" forecolor="#1D5FA8"/><textElement textAlignment="Center" verticalAlignment="Middle"><font size="18"/></textElement><text><![CDATA[→]]></text></staticText>
+				<staticText><reportElement style="Label" x="290" y="10" width="200" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[TO]]></text></staticText>
+				<textField><reportElement style="Value" x="290" y="26" width="210" height="20" /><textElement textAlignment="Left" verticalAlignment="Middle"><font size="13" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{TO_BASE}]]></textFieldExpression></textField>
+				<staticText><reportElement style="Label" x="18" y="48" width="120" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[EXPECTED ARRIVAL]]></text></staticText>
+				<textField><reportElement style="Base" x="120" y="48" width="150" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$P{ETA}]]></textFieldExpression></textField>
+			</frame>
+				<staticText><reportElement style="Value" x="0" y="166" width="515" height="18" forecolor="#13294B"/><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[TOOL]]></text></staticText>
+			<line><reportElement x="0" y="186" width="515" height="1" forecolor="#DDE3EC"/></line>
+				<staticText><reportElement style="Label" x="0" y="194" width="130" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Serial number]]></text></staticText>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="130" y="194" width="370" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$P{TOOL_SERIAL}]]></textFieldExpression></textField>
+				<staticText><reportElement style="Label" x="0" y="212" width="130" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Tool type]]></text></staticText>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="130" y="212" width="370" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$P{TOOL_TYPE}]]></textFieldExpression></textField>
+				<staticText><reportElement style="Label" x="0" y="230" width="130" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Certificate valid until]]></text></staticText>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="130" y="230" width="370" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$P{CERT_DUE}]]></textFieldExpression></textField>
+				<staticText><reportElement style="Value" x="0" y="262" width="515" height="18" forecolor="#13294B"/><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[MOVEMENT]]></text></staticText>
+			<line><reportElement x="0" y="282" width="515" height="1" forecolor="#DDE3EC"/></line>
+				<staticText><reportElement style="Label" x="0" y="290" width="130" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Requested by]]></text></staticText>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="130" y="290" width="370" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$P{REQUESTED_BY}]]></textFieldExpression></textField>
+				<staticText><reportElement style="Label" x="0" y="308" width="130" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Requested on]]></text></staticText>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="130" y="308" width="370" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$P{REQUESTED_AT}]]></textFieldExpression></textField>
+				<staticText><reportElement style="Label" x="0" y="326" width="130" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Shipped]]></text></staticText>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="130" y="326" width="370" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$P{SHIPPED_AT}]]></textFieldExpression></textField>
+				<staticText><reportElement style="Label" x="0" y="344" width="130" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Received]]></text></staticText>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="130" y="344" width="370" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$P{RECEIVED_AT}]]></textFieldExpression></textField>
+				<staticText><reportElement style="Label" x="0" y="362" width="130" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Note]]></text></staticText>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="130" y="362" width="370" height="16" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$P{NOTE}]]></textFieldExpression></textField>
+			<frame><reportElement mode="Opaque" x="0" y="410" width="245" height="96" backcolor="#FFFFFF"/><box><pen lineWidth="0.75" lineColor="#DDE3EC"/></box>
+				<staticText><reportElement style="Value" x="12" y="8" width="220" height="14" forecolor="#13294B"/><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Released by (origin base)]]></text></staticText>
+				<staticText><reportElement style="Label" x="12" y="44" width="60" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Name]]></text></staticText>
+				<line><reportElement x="70" y="56" width="160" height="1" forecolor="#9AA5B5"/></line>
+				<staticText><reportElement style="Label" x="12" y="64" width="60" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Signature]]></text></staticText>
+				<line><reportElement x="70" y="76" width="160" height="1" forecolor="#9AA5B5"/></line>
+				<staticText><reportElement style="Label" x="12" y="78" width="60" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Date]]></text></staticText>
+				<line><reportElement x="70" y="90" width="160" height="1" forecolor="#9AA5B5"/></line>
+			</frame>
+			<frame><reportElement mode="Opaque" x="270" y="410" width="245" height="96" backcolor="#FFFFFF"/><box><pen lineWidth="0.75" lineColor="#DDE3EC"/></box>
+				<staticText><reportElement style="Value" x="12" y="8" width="220" height="14" forecolor="#13294B"/><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Received by (destination base)]]></text></staticText>
+				<staticText><reportElement style="Label" x="12" y="44" width="60" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Name]]></text></staticText>
+				<line><reportElement x="70" y="56" width="160" height="1" forecolor="#9AA5B5"/></line>
+				<staticText><reportElement style="Label" x="12" y="64" width="60" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Signature]]></text></staticText>
+				<line><reportElement x="70" y="76" width="160" height="1" forecolor="#9AA5B5"/></line>
+				<staticText><reportElement style="Label" x="12" y="78" width="60" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[Date]]></text></staticText>
+				<line><reportElement x="70" y="90" width="160" height="1" forecolor="#9AA5B5"/></line>
+			</frame>
+		</band>
+	</title>
+	<pageFooter>
+		<band height="20">
+				<staticText><reportElement style="Label" x="0" y="4" width="515" height="14" forecolor="#9AA5B5"/><textElement textAlignment="Center" verticalAlignment="Middle"/><text><![CDATA[ToolTrack · personal portfolio project · all tools, bases and people are fictional sample data]]></text></staticText>
+		</band>
+	</pageFooter>
+</jasperReport>

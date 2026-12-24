@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="readiness_report" pageWidth="595" pageHeight="842" columnWidth="515" leftMargin="40" rightMargin="40" topMargin="36" bottomMargin="36">
+	<style name="Base" isDefault="true" fontName="DejaVu Sans" fontSize="9" forecolor="#1B2430"/>
+	<style name="Label" style="Base" fontSize="8" forecolor="#5D6B7E"/>
+	<style name="Value" style="Base" fontSize="10" isBold="true"/>
+	<style name="Flag" style="Base" isBold="true" forecolor="#B42318">
+		<conditionalStyle>
+			<conditionExpression><![CDATA["Ready".equals($F{flag})]]></conditionExpression>
+			<style forecolor="#17703F"/>
+		</conditionalStyle>
+	</style>
+	<parameter name="GENERATED" class="java.lang.String"/>
+	<parameter name="TOTAL" class="java.lang.String"/>
+	<parameter name="READY" class="java.lang.String"/>
+	<parameter name="ON_JOB" class="java.lang.String"/>
+	<parameter name="IN_MAINTENANCE" class="java.lang.String"/>
+	<parameter name="IN_TRANSIT" class="java.lang.String"/>
+	<parameter name="EXPIRED" class="java.lang.String"/>
+	<parameter name="EXPIRING" class="java.lang.String"/>
+	<field name="baseName" class="java.lang.String"/>
+	<field name="serialNo" class="java.lang.String"/>
+	<field name="toolType" class="java.lang.String"/>
+	<field name="status" class="java.lang.String"/>
+	<field name="location" class="java.lang.String"/>
+	<field name="certDue" class="java.lang.String"/>
+	<field name="flag" class="java.lang.String"/>
+	<group name="base">
+		<groupExpression><![CDATA[$F{baseName}]]></groupExpression>
+		<groupHeader>
+			<band height="44">
+			<frame><reportElement mode="Opaque" x="0" y="8" width="515" height="20" backcolor="#EAF0F8"/>
+				<textField><reportElement style="Value" x="8" y="2" width="400" height="16" forecolor="#13294B"/><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{baseName}]]></textFieldExpression></textField>
+			</frame>
+				<staticText><reportElement style="Label" x="0" y="30" width="56" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[SERIAL]]></text></staticText>
+				<staticText><reportElement style="Label" x="56" y="30" width="148" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[TOOL TYPE]]></text></staticText>
+				<staticText><reportElement style="Label" x="204" y="30" width="72" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[STATUS]]></text></staticText>
+				<staticText><reportElement style="Label" x="276" y="30" width="98" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[LOCATION]]></text></staticText>
+				<staticText><reportElement style="Label" x="374" y="30" width="64" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[CERT. DUE]]></text></staticText>
+				<staticText><reportElement style="Label" x="438" y="30" width="77" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[FLAG]]></text></staticText>
+			</band>
+		</groupHeader>
+	</group>
+	<title>
+		<band height="150">
+			<frame><reportElement mode="Opaque" x="0" y="0" width="515" height="64" backcolor="#13294B"/>
+				<staticText><reportElement style="Label" x="18" y="10" width="300" height="16" forecolor="#B9C6DC"/><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[TOOLTRACK  ·  OILFIELD TOOL READINESS]]></text></staticText>
+				<staticText><reportElement style="Value" x="18" y="28" width="320" height="26" forecolor="#FFFFFF"/><textElement textAlignment="Left" verticalAlignment="Middle"><font size="18" isBold="true"/></textElement><text><![CDATA[Fleet Readiness Report]]></text></staticText>
+				<textField><reportElement style="Label" x="300" y="36" width="197" height="16" forecolor="#DBE5F4"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA["As of " + $P{GENERATED}]]></textFieldExpression></textField>
+			</frame>
+			<frame><reportElement mode="Opaque" x="0" y="76" width="190" height="58" backcolor="#FFFFFF"/><box><pen lineWidth="0.75" lineColor="#DDE3EC"/></box>
+				<staticText><reportElement style="Label" x="10" y="6" width="170" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[READY TO DEPLOY]]></text></staticText>
+				<textField><reportElement style="Value" x="10" y="22" width="170" height="28" forecolor="#17703F"/><textElement textAlignment="Left" verticalAlignment="Middle"><font size="13" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{READY}]]></textFieldExpression></textField>
+			</frame>
+			<frame><reportElement mode="Opaque" x="200" y="76" width="180" height="58" backcolor="#FFFFFF"/><box><pen lineWidth="0.75" lineColor="#DDE3EC"/></box>
+				<staticText><reportElement style="Label" x="10" y="6" width="160" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[ON JOB / MAINTENANCE / TRANSIT]]></text></staticText>
+				<textField><reportElement style="Value" x="10" y="22" width="160" height="28" forecolor="#13294B"/><textElement textAlignment="Left" verticalAlignment="Middle"><font size="13" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{ON_JOB} + "  /  " + $P{IN_MAINTENANCE} + "  /  " + $P{IN_TRANSIT}]]></textFieldExpression></textField>
+			</frame>
+			<frame><reportElement mode="Opaque" x="390" y="76" width="125" height="58" backcolor="#FFFFFF"/><box><pen lineWidth="0.75" lineColor="#DDE3EC"/></box>
+				<staticText><reportElement style="Label" x="10" y="6" width="105" height="14" /><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[CERTIFICATES]]></text></staticText>
+				<textField><reportElement style="Value" x="10" y="22" width="105" height="28" forecolor="#B42318"/><textElement textAlignment="Left" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{EXPIRED} + " expired, " + $P{EXPIRING} + " due ≤30 days"]]></textFieldExpression></textField>
+			</frame>
+		</band>
+	</title>
+	<detail>
+		<band height="18">
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="0" y="0" width="56" height="18" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{serialNo}]]></textFieldExpression></textField>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="56" y="0" width="148" height="18" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{toolType}]]></textFieldExpression></textField>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="204" y="0" width="72" height="18" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{status}]]></textFieldExpression></textField>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="276" y="0" width="98" height="18" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{location}]]></textFieldExpression></textField>
+				<textField isStretchWithOverflow="true"><reportElement style="Base" x="374" y="0" width="64" height="18" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{certDue}]]></textFieldExpression></textField>
+				<textField isStretchWithOverflow="true"><reportElement style="Flag" x="438" y="0" width="77" height="18" /><textElement textAlignment="Left" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{flag}]]></textFieldExpression></textField>
+			<line><reportElement positionType="Float" x="0" y="17" width="515" height="1" forecolor="#EEF1F5"/></line>
+		</band>
+	</detail>
+	<pageFooter>
+		<band height="20">
+				<staticText><reportElement style="Label" x="0" y="4" width="400" height="14" forecolor="#9AA5B5"/><textElement textAlignment="Left" verticalAlignment="Middle"/><text><![CDATA[ToolTrack · personal portfolio project · all tools, bases and people are fictional sample data]]></text></staticText>
+				<textField><reportElement style="Label" x="400" y="4" width="115" height="14" forecolor="#9AA5B5"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA["Page " + $V{PAGE_NUMBER}]]></textFieldExpression></textField>
+		</band>
+	</pageFooter>
+</jasperReport>
