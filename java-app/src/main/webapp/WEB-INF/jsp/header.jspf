@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><c:out value="${pageTitle}"/> · ToolTrack</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css">
+</head>
+<body>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<div class="app">
+<aside class="sidebar">
+    <a class="brand" href="${ctx}/">
+        <span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+        <span><b>ToolTrack</b><small>Oilfield tool readiness</small></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+        <div class="nav-label">Operations</div>
+        <a href="${ctx}/" class="${nav == 'dashboard' ? 'active' : ''}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+        <a href="${ctx}/tools" class="${nav == 'tools' ? 'active' : ''}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Tools</a>
+        <a href="${ctx}/transfers" class="${nav == 'transfers' ? 'active' : ''}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>Transfers</a>
+        <a href="${ctx}/work-orders" class="${nav == 'work-orders' ? 'active' : ''}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>Work orders</a>
+        <div class="nav-label">Insight</div>
+        <a href="${ctx}/reports" class="${nav == 'reports' ? 'active' : ''}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Reports</a>
+        <c:if test="${not empty analyticsUrl}"><a href="<c:out value='${analyticsUrl}'/>"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>Analytics (PHP)</a></c:if>
+        <a href="${ctx}/api/summary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H6a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-2"/></svg>REST API</a>
+    </nav>
+    <div class="sidebar-foot">Personal portfolio project.<br>All tools, bases and people are fictional sample data.</div>
+</aside>
+<div class="main">
+<header class="topbar">
+    <div>
+        <div class="crumbs"><c:out value="${crumb}"/></div>
+        <h1><c:out value="${pageTitle}"/></h1>
+    </div>
+    <div class="top-tools">
+        <form class="search" method="get" action="${ctx}/tools" role="search">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <label class="sr-only" for="global-q">Search tools</label>
+            <input id="global-q" type="search" name="q" placeholder="Search serial or tool type…">
+        </form>
+    </div>
+</header>
+<main class="content">
+<c:if test="${not empty flashOk}"><div class="alert ok" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><c:out value="${flashOk}"/></div></c:if>
+<c:if test="${not empty flashError}"><div class="alert error" role="alert"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><c:out value="${flashError}"/></div></c:if>
