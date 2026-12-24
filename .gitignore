@@ -1,0 +1,7 @@
+java-app/target/
+php-reports/vendor/
+php-reports/.phpunit.result.cache
+.requests/
+build_log.txt
+run_log.txt
+tomcat_log.txt
