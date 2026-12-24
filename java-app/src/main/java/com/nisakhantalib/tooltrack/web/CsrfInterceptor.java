@@ -23,7 +23,7 @@ public class CsrfInterceptor implements HandlerInterceptor {
     public void postHandle(HttpServletRequest req, HttpServletResponse res, Object handler, ModelAndView mav) {
         // Not on redirects, so the token never ends up in a URL.
         if (mav != null && mav.getViewName() != null && !mav.getViewName().startsWith("redirect:")) {
-            mav.addObject("csrf", Csrf.token(req));
+            mav.addObject("csrf", Csrf.token(req, res));
         }
     }
 
