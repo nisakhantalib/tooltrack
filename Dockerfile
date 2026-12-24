@@ -18,12 +18,16 @@ COPY scripts/Caddyfile /etc/caddy/Caddyfile
 RUN chmod +x /docker-start.sh
 
 # Demo mode: an in-memory H2 database loaded with the sample data at start-up. Set API_KEY when you deploy.
+# If DATABASE_URL (postgres://...) is set, as Vercel's Neon integration does, the app uses that shared database
+# instead, and DEMO_RESET=daily reloads the sample data once a day.
 ENV DB_URL="jdbc:h2:mem:tooltrack;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1" \
     DB_USER=sa \
     DB_PASSWORD="" \
     ANALYTICS_URL=/analytics/ \
     TOOLTRACK_API_URL=http://127.0.0.1:8080/tooltrack/api \
-    TOOLTRACK_APP_URL=/tooltrack/
+    TOOLTRACK_APP_URL=/tooltrack/ \
+    DEMO_RESET=daily \
+    TZ=Asia/Kuala_Lumpur
 # Caddy listens on $PORT (hosting platforms set it) and sends /analytics to PHP, everything else to Tomcat.
 ENV PORT=10000
 EXPOSE 10000
