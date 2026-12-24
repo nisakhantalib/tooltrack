@@ -69,6 +69,19 @@
             <version>2.2.224</version>
             <scope>runtime</scope>
         </dependency>
+        <!-- PostgreSQL JDBC driver: the online demo uses a Neon Postgres database shared by every copy of the app -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.4</version>
+            <scope>runtime</scope>
+        </dependency>
+        <!-- HikariCP connection pool -->
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>5.1.0</version>
+        </dependency>
         <!-- JasperReports: PDF transfer notes and the fleet readiness report -->
         <dependency>
             <groupId>net.sf.jasperreports</groupId>
