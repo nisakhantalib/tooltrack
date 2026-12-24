@@ -44,8 +44,11 @@ jobs:
       - name: Start it in demo mode
         run: |
           docker run -d -p 10000:10000 -e API_KEY=ci-key --name tooltrack tooltrack
-          for i in $(seq 1 60); do curl -sf http://localhost:10000/tooltrack/api/summary >/dev/null && break; sleep 2; done
+          for i in $(seq 1 90); do curl -s http://localhost:10000/tooltrack/api/summary | grep -q totalTools && break; sleep 2; done
       - name: End-to-end smoke test
-        run: BASE=http://localhost:10000/tooltrack API_KEY=ci-key ./scripts/smoke-test.sh
+        run: BASE=http://localhost:10000/tooltrack API_KEY=ci-key bash scripts/smoke-test.sh
       - name: PHP analytics page answers
         run: curl -sf http://localhost:10000/analytics/ | grep -q "Certificate expiry"
+      - name: Container log (on failure)
+        if: failure()
+        run: docker logs tooltrack | tail -100
