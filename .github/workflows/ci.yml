@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build and run the JUnit tests
+        run: mvn -B package
+        working-directory: java-app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tooltrack-war
+          path: java-app/target/tooltrack.war
+
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl
+      - name: Install PHPUnit and run the tests
+        run: composer install --no-progress && composer test
+        working-directory: php-reports
+
+  smoke:
+    needs: java
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the container
+        run: docker build -t tooltrack .
+      - name: Start it in demo mode
+        run: |
+          docker run -d -p 10000:10000 -e API_KEY=ci-key --name tooltrack tooltrack
+          for i in $(seq 1 60); do curl -sf http://localhost:10000/tooltrack/api/summary >/dev/null && break; sleep 2; done
+      - name: End-to-end smoke test
+        run: BASE=http://localhost:10000/tooltrack API_KEY=ci-key ./scripts/smoke-test.sh
+      - name: PHP analytics page answers
+        run: curl -sf http://localhost:10000/analytics/ | grep -q "Certificate expiry"
