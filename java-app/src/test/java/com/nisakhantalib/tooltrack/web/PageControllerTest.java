@@ -20,7 +20,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
+import jakarta.servlet.http.Cookie;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -34,14 +35,15 @@ class PageControllerTest {
     @Autowired WebApplicationContext context;
     @Autowired JdbcTemplate jdbc;
     private MockMvc mvc;
-    private MockHttpSession session;
+    private Cookie csrfCookie;
     private String csrf;
 
     @BeforeEach
     void setUp() throws Exception {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
-        session = new MockHttpSession();
-        csrf = (String) mvc.perform(get("/tools").session(session)).andReturn().getModelAndView().getModel().get("csrf");
+        MvcResult first = mvc.perform(get("/tools")).andReturn();
+        csrf = (String) first.getModelAndView().getModel().get("csrf");
+        csrfCookie = first.getResponse().getCookie("TT_CSRF");
     }
 
     private int id(String serial) { return TestDatabase.toolId(jdbc, serial); }
@@ -64,14 +66,14 @@ class PageControllerTest {
 
     @Test
     void postsWithoutTheCsrfTokenAreRejected() throws Exception {
-        mvc.perform(post("/tools/dispatch").session(session).param("id", String.valueOf(id("MTR-3105"))).param("rig", "Rig Kenari-A"))
+        mvc.perform(post("/tools/dispatch").cookie(csrfCookie).param("id", String.valueOf(id("MTR-3105"))).param("rig", "Rig Kenari-A"))
             .andExpect(status().isForbidden());
     }
 
     @Test
     void dispatchFromThePageRedirectsWithAMessage() throws Exception {
         int toolId = id("MTR-3105");
-        mvc.perform(post("/tools/dispatch").session(session).param("_csrf", csrf)
+        mvc.perform(post("/tools/dispatch").cookie(csrfCookie).param("_csrf", csrf)
                 .param("id", String.valueOf(toolId)).param("rig", "Rig Kenari-A").param("actor", "Farah Nadia"))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/tools/view?id=" + toolId))
@@ -80,7 +82,7 @@ class PageControllerTest {
 
     @Test
     void blockedDispatchShowsTheReason() throws Exception {
-        mvc.perform(post("/tools/dispatch").session(session).param("_csrf", csrf)
+        mvc.perform(post("/tools/dispatch").cookie(csrfCookie).param("_csrf", csrf)
                 .param("id", String.valueOf(id("MWD-2215"))).param("rig", "Rig Kenari-A"))
             .andExpect(status().is3xxRedirection())
             .andExpect(flash().attribute("flashError", containsString("certificate expired")));
@@ -88,7 +90,7 @@ class PageControllerTest {
 
     @Test
     void invalidWorkOrderFormComesBackWith400AndErrors() throws Exception {
-        mvc.perform(post("/work-orders/new").session(session).param("_csrf", csrf).param("toolId", "").param("title", ""))
+        mvc.perform(post("/work-orders/new").cookie(csrfCookie).param("_csrf", csrf).param("toolId", "").param("title", ""))
             .andExpect(status().isBadRequest())
             .andExpect(forwardedUrl("/WEB-INF/jsp/work-order-form.jsp"))
             .andExpect(model().attributeExists("errors"));
@@ -113,5 +115,27 @@ class PageControllerTest {
         mvc.perform(get("/transfers/note.pdf").param("id", "1"))
             .andExpect(status().isOk())
             .andExpect(content().contentType("application/pdf"));
+    }
+
+    @Test
+    void csrfTokenIsInACookieNotASession() throws Exception {
+        MvcResult r = mvc.perform(get("/tools")).andReturn();
+        assertEquals(null, r.getRequest().getSession(false), "no server session is created");
+        Cookie c = r.getResponse().getCookie("TT_CSRF");
+        assertEquals(r.getModelAndView().getModel().get("csrf"), c.getValue());
+        assertEquals(true, c.isHttpOnly());
+    }
+
+    @Test
+    void flashMessageSurvivesTheRedirectInACookie() throws Exception {
+        int toolId = id("MTR-3105");
+        MvcResult post = mvc.perform(post("/tools/dispatch").cookie(csrfCookie).param("_csrf", csrf)
+                .param("id", String.valueOf(toolId)).param("rig", "Rig Kenari-A"))
+            .andExpect(status().is3xxRedirection()).andReturn();
+        Cookie flash = post.getResponse().getCookie("TT_FLASH");
+        // The next request may reach another copy of the app: only the cookie carries the message
+        // (a query string, as a browser sends it: Spring matches flash messages to the redirect URL's query)
+        mvc.perform(get("/tools/view?id=" + toolId).cookie(csrfCookie, flash))
+            .andExpect(model().attribute("flashOk", containsString("sent to Rig Kenari-A")));
     }
 }
