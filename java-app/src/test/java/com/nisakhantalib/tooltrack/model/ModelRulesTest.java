@@ -31,9 +31,13 @@ class ModelRulesTest {
     }
 
     @Test
-    void shippedTransferCanOnlyBeReceived() {
-        assertTrue(TransferStatus.REQUESTED.canMoveTo(TransferStatus.SHIPPED));
+    void transferNeedsApprovalAndShippedCanOnlyBeReceived() {
+        assertFalse(TransferStatus.REQUESTED.canMoveTo(TransferStatus.SHIPPED), "approval comes first");
+        assertTrue(TransferStatus.REQUESTED.canMoveTo(TransferStatus.APPROVED));
+        assertTrue(TransferStatus.APPROVED.canMoveTo(TransferStatus.SHIPPED));
         assertTrue(TransferStatus.REQUESTED.canMoveTo(TransferStatus.CANCELLED));
+        assertTrue(TransferStatus.APPROVED.canMoveTo(TransferStatus.CANCELLED));
+        assertTrue(TransferStatus.APPROVED.isPending());
         assertEquals(EnumSet.of(TransferStatus.RECEIVED), TransferStatus.SHIPPED.nextAllowed());
         assertTrue(TransferStatus.SHIPPED.isOpen());
         assertFalse(TransferStatus.RECEIVED.isOpen());
