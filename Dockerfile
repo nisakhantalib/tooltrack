@@ -17,7 +17,8 @@ COPY scripts/docker-start.sh /docker-start.sh
 COPY scripts/Caddyfile /etc/caddy/Caddyfile
 RUN chmod +x /docker-start.sh
 
-# Demo mode: an in-memory H2 database loaded with the sample data at start-up. Set API_KEY when you deploy.
+# Demo mode: an in-memory H2 database loaded with the sample data at start-up.
+# When deploying, set API_KEY and SESSION_SECRET (shared by the Java app and the PHP module, and by every copy).
 # If DATABASE_URL (postgres://...) is set, as Vercel's Neon integration does, the app uses that shared database
 # instead, and DEMO_RESET=daily reloads the sample data once a day.
 ENV DB_URL="jdbc:h2:mem:tooltrack;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1" \
