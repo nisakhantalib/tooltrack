@@ -74,6 +74,7 @@ function Deploy {
     $env:DB_URL = 'jdbc:h2:mem:tooltrack;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1'
     $env:DB_USER = 'sa'; $env:DB_PASSWORD = ''
     $env:API_KEY = 'local-demo-key'
+    $env:SESSION_SECRET = 'local-demo-session-secret-0123456789abcdef'   # shared by Tomcat and PHP so one sign-in covers both
     $env:ANALYTICS_URL = 'http://127.0.0.1:8092/'
     # PHP analytics module on 8092, reading the Java API on 8081
     $php = Join-Path $tools 'php\php.exe'
