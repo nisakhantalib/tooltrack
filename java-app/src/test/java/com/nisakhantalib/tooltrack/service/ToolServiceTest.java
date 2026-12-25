@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nisakhantalib.tooltrack.model.Role;
 import com.nisakhantalib.tooltrack.model.Tool;
+import com.nisakhantalib.tooltrack.model.ToolEvent;
 import com.nisakhantalib.tooltrack.model.ToolStatus;
 import com.nisakhantalib.tooltrack.model.Transfer;
 import com.nisakhantalib.tooltrack.model.TransferStatus;
@@ -27,6 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
 class ToolServiceTest {
     @Autowired ToolService tools;
     @Autowired JdbcTemplate jdbc;
+
+    private static final Actor FARAH = new Actor("Farah Nadia", Role.SUPERVISOR);
+    private static final Actor JONATHAN = new Actor("Jonathan Lee", Role.SUPERVISOR);
+    private static final Actor AIMAN = new Actor("Aiman Hakim", Role.TECHNICIAN);
 
     private int id(String serial) { return toolId(jdbc, serial); }
 
@@ -76,13 +82,18 @@ class ToolServiceTest {
     }
 
     @Test
-    void transferGoesRequestedShippedReceivedAndMovesTheTool() {
+    void transferGoesRequestedApprovedShippedReceivedAndMovesTheTool() {
         int toolId = id("MTR-3122");                       // Kemaman Supply Base
         Transfer x = tools.requestTransfer(String.valueOf(toolId), "3", tools.today().plusDays(4).toString(), "Farah Nadia", "For Miri job");
         assertEquals(TransferStatus.REQUESTED, x.getStatus());
         assertTrue(tools.get(toolId).isPendingTransfer());
 
-        x = tools.ship(x.getId(), "Farah Nadia");
+        x = tools.approve(x.getId(), JONATHAN);
+        assertEquals(TransferStatus.APPROVED, x.getStatus());
+        assertEquals("Jonathan Lee", x.getApprovedBy());
+        assertTrue(tools.get(toolId).isPendingTransfer(), "still waiting to ship");
+
+        x = tools.ship(x.getId(), "Aiman Hakim");
         assertEquals(TransferStatus.SHIPPED, x.getStatus());
         Tool moving = tools.get(toolId);
         assertEquals(ToolStatus.IN_TRANSIT, moving.getStatus());
@@ -99,13 +110,13 @@ class ToolServiceTest {
     @Test
     void aShippedTransferCanNotBeCancelled() {
         int shipped = jdbc.queryForObject("SELECT MIN(id) FROM transfer WHERE status = 'SHIPPED'", Integer.class);
-        assertThrows(RuleException.class, () -> tools.cancel(shipped, null));
+        assertThrows(RuleException.class, () -> tools.cancel(shipped, FARAH));
     }
 
     @Test
     void cancellingARequestLeavesTheToolWhereItIs() {
         int requested = jdbc.queryForObject("SELECT id FROM transfer WHERE status = 'REQUESTED'", Integer.class);
-        Transfer x = tools.cancel(requested, "Jonathan Lee");
+        Transfer x = tools.cancel(requested, FARAH);
         assertEquals(TransferStatus.CANCELLED, x.getStatus());
         Tool t = tools.get(id("WL-1042"));
         assertEquals("Miri Base", t.getBaseName());
@@ -145,5 +156,70 @@ class ToolServiceTest {
     @Test
     void unknownToolIsNotFound() {
         assertThrows(NotFoundException.class, () -> tools.get(9999));
+    }
+
+    @Test
+    void aTransferCanNotShipBeforeASupervisorApprovesIt() {
+        int requested = jdbc.queryForObject("SELECT id FROM transfer WHERE status = 'REQUESTED'", Integer.class);
+        RuleException e = assertThrows(RuleException.class, () -> tools.ship(requested, "Aiman Hakim"));
+        assertTrue(e.getMessage().contains("requested"), e.getMessage());
+    }
+
+    @Test
+    void theRequesterCanNotApproveTheirOwnTransfer() {
+        int requested = jdbc.queryForObject("SELECT id FROM transfer WHERE status = 'REQUESTED'", Integer.class); // by Jonathan Lee
+        RuleException e = assertThrows(RuleException.class, () -> tools.approve(requested, JONATHAN));
+        assertTrue(e.getMessage().contains("another supervisor"), e.getMessage());
+        assertEquals(TransferStatus.APPROVED, tools.approve(requested, FARAH).getStatus());
+        assertEquals("Transfer " + String.format("TRF-%05d", requested) + " approved", tools.history(id("WL-1042")).get(0).getDescription());
+    }
+
+    @Test
+    void aTechnicianCanNotApproveOrCancel() {
+        int requested = jdbc.queryForObject("SELECT id FROM transfer WHERE status = 'REQUESTED'", Integer.class);
+        assertThrows(RuleException.class, () -> tools.approve(requested, AIMAN));
+        assertThrows(RuleException.class, () -> tools.cancel(requested, AIMAN));
+        assertEquals(TransferStatus.REQUESTED, tools.transfer(requested).getStatus());
+    }
+
+    @Test
+    void anApprovedTransferStillBlocksDispatch() {
+        int requested = jdbc.queryForObject("SELECT id FROM transfer WHERE status = 'REQUESTED'", Integer.class);
+        tools.approve(requested, FARAH);
+        assertThrows(RuleException.class, () -> tools.dispatch(id("WL-1042"), "Rig Kenari-A", "Aiman Hakim"));
+    }
+
+    @Test
+    void createAddsAToolAsAvailableWithAHistoryLine() {
+        Tool t = tools.create("ESP-5540", "Electric submersible pump", "Artificial lift", "mri",
+            tools.today().plusDays(200).toString(), tools.today().minusDays(3).toString(), "Import script");
+        assertEquals(ToolStatus.AVAILABLE, t.getStatus());
+        assertEquals("Miri Base", t.getBaseName());
+        ToolEvent first = tools.history(t.getId()).get(0);
+        assertEquals("CREATED", first.getEventType());
+        assertEquals("Import script", first.getActor());
+    }
+
+    @Test
+    void createRejectsDuplicatesBadSerialsUnknownBasesAndFutureService() {
+        ValidationException dup = assertThrows(ValidationException.class, () ->
+            tools.create("WL-1042", "Wireline logging tool", "Wireline", "MRI", "2027-01-01", null, "x"));
+        assertTrue(dup.getFieldErrors().get("serialNo").contains("already"));
+        ValidationException bad = assertThrows(ValidationException.class, () ->
+            tools.create("wl1042", "", "", "XYZ", "31/12/2027", tools.today().plusDays(1).toString(), "x"));
+        assertEquals(List.of("baseCode", "category", "certDue", "lastService", "serialNo", "toolType"),
+            bad.getFieldErrors().keySet().stream().sorted().toList());
+    }
+
+    @Test
+    void activityFiltersByPersonTypeAndDate() {
+        List<ToolEvent> all = tools.activity(null, null, null, null);
+        assertFalse(all.isEmpty());
+        String someone = all.get(0).getActor();
+        assertTrue(tools.activity(someone, null, null, null).stream().allMatch(e -> e.getActor().equals(someone)));
+        assertTrue(tools.activity(null, "TRANSFER", null, null).stream().allMatch(e -> e.getEventType().equals("TRANSFER")));
+        String tomorrow = tools.today().plusDays(1).toString();
+        assertTrue(tools.activity(null, null, tomorrow, null).isEmpty());
+        assertThrows(ValidationException.class, () -> tools.activity(null, null, tomorrow, tools.today().toString()));
     }
 }

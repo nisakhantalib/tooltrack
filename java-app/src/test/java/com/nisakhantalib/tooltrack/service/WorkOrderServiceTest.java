@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nisakhantalib.tooltrack.model.Role;
 import com.nisakhantalib.tooltrack.model.Tool;
 import com.nisakhantalib.tooltrack.model.ToolStatus;
 import com.nisakhantalib.tooltrack.model.WorkOrder;
@@ -29,9 +30,12 @@ class WorkOrderServiceTest {
             workOrders.today().plusDays(2).toString());
     }
 
+    private static final Actor TECHNICIAN = new Actor("Kumar Selvam", Role.TECHNICIAN);
+    private static final Actor SUPERVISOR = new Actor("Farah Nadia", Role.SUPERVISOR);
+
     private WorkOrder finish(WorkOrder w) {
-        workOrders.changeStatus(w.getId(), "IN_PROGRESS", "Kumar Selvam");
-        return workOrders.changeStatus(w.getId(), "DONE", "Kumar Selvam");
+        workOrders.changeStatus(w.getId(), "IN_PROGRESS", TECHNICIAN);
+        return workOrders.changeStatus(w.getId(), "DONE", SUPERVISOR);
     }
 
     @Test
@@ -77,7 +81,7 @@ class WorkOrderServiceTest {
     @Test
     void workMustStartBeforeItIsDone() {
         WorkOrder w = workOrders.create(input(toolId(jdbc, "MTR-3105"), "REPAIR"), null);
-        RuleException e = assertThrows(RuleException.class, () -> workOrders.changeStatus(w.getId(), "DONE", null));
+        RuleException e = assertThrows(RuleException.class, () -> workOrders.changeStatus(w.getId(), "DONE", TECHNICIAN));
         assertTrue(e.getMessage().contains("from Open to Done"), e.getMessage());
     }
 
@@ -102,5 +106,24 @@ class WorkOrderServiceTest {
         Page<WorkOrder> all = workOrders.list(null, null, null, 1);
         assertEquals(24, all.getTotal());
         assertEquals(2, all.getTotalPages());
+    }
+
+    @Test
+    void onlyASupervisorCanSignOffACertification() {
+        int toolId = toolId(jdbc, "MWD-2215");
+        WorkOrder w = workOrders.create(input(toolId, "CERTIFICATION"), "Kumar Selvam");
+        workOrders.changeStatus(w.getId(), "IN_PROGRESS", TECHNICIAN);
+        RuleException e = assertThrows(RuleException.class, () -> workOrders.changeStatus(w.getId(), "DONE", TECHNICIAN));
+        assertTrue(e.getMessage().contains("supervisor"), e.getMessage());
+        assertTrue(tools.get(toolId).isCertExpired(), "certificate not renewed by the refused attempt");
+        assertEquals(WorkOrderStatus.DONE, workOrders.changeStatus(w.getId(), "DONE", SUPERVISOR).getStatus());
+    }
+
+    @Test
+    void aTechnicianCanFinishARepairButNotCancelOne() {
+        WorkOrder w = workOrders.create(input(toolId(jdbc, "MTR-3105"), "REPAIR"), "Kumar Selvam");
+        assertThrows(RuleException.class, () -> workOrders.changeStatus(w.getId(), "CANCELLED", TECHNICIAN));
+        workOrders.changeStatus(w.getId(), "IN_PROGRESS", TECHNICIAN);
+        assertEquals(WorkOrderStatus.DONE, workOrders.changeStatus(w.getId(), "DONE", TECHNICIAN).getStatus());
     }
 }

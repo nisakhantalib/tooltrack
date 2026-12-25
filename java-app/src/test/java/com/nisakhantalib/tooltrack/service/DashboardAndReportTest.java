@@ -41,7 +41,7 @@ class DashboardAndReportTest {
     void readinessGoesUpWhenAnExpiredToolIsRecertified() {
         long before = (Long) dashboard.summary().get("readinessPercent");
         int id = TestDatabase.toolId(jdbc, "MWD-2215");
-        jdbc.update("UPDATE tool SET cert_due = DATEADD(DAY, 365, CURRENT_DATE) WHERE id = ?", id);
+        jdbc.update("UPDATE tool SET cert_due = ? WHERE id = ?", java.sql.Date.valueOf(java.time.LocalDate.now().plusDays(365)), id);
         long after = (Long) dashboard.summary().get("readinessPercent");
         assertTrue(after > before, before + " -> " + after);
     }
