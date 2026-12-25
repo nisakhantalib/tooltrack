@@ -148,8 +148,6 @@ Standard library only; `pip install -r requirements-dev.txt` for the tests.
 
 Reads are open. Writes need the `X-API-Key` header; a caller with the key is a trusted system that acts with supervisor rights, and the `actor` it sends is written to the history.
 
-Reads are open. Writes (POST, PATCH) need the header `X-API-Key`.
-
 | Method and path | Result |
 |---|---|
 | `GET /api/tools?status=AVAILABLE&base=1&category=Drilling&q=MWD` | 200, tools with `certDaysLeft`, `ready`, `openWorkOrders` |
