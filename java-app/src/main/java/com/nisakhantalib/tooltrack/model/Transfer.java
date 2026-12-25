@@ -17,6 +17,8 @@ public class Transfer {
     private TransferStatus status;
     private String requestedBy;
     private LocalDateTime requestedAt;
+    private String approvedBy;
+    private LocalDateTime approvedAt;
     private LocalDate eta;
     private LocalDateTime shippedAt;
     private LocalDateTime receivedAt;
@@ -49,6 +51,11 @@ public class Transfer {
     public void setRequestedBy(String requestedBy) { this.requestedBy = requestedBy; }
     public LocalDateTime getRequestedAt() { return requestedAt; }
     public void setRequestedAt(LocalDateTime requestedAt) { this.requestedAt = requestedAt; }
+    public String getApprovedBy() { return approvedBy; }
+    public void setApprovedBy(String approvedBy) { this.approvedBy = approvedBy; }
+    public LocalDateTime getApprovedAt() { return approvedAt; }
+    public void setApprovedAt(LocalDateTime approvedAt) { this.approvedAt = approvedAt; }
+    public String getApprovedText() { return Fmt.dateTime(approvedAt); }
     public LocalDate getEta() { return eta; }
     public void setEta(LocalDate eta) { this.eta = eta; }
     public LocalDateTime getShippedAt() { return shippedAt; }
@@ -65,4 +72,5 @@ public class Transfer {
     public String getShippedText() { return Fmt.dateTime(shippedAt); }
     public String getReceivedText() { return Fmt.dateTime(receivedAt); }
     public String getEtaText() { return Fmt.date(eta); }
+    public String getToolCertDueText() { return Fmt.date(toolCertDue); }
 }
