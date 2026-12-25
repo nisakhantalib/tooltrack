@@ -3,7 +3,12 @@
 set -e
 # The Java app and the PHP module must share these. If the host doesn't set them, make random ones for this
 # container. Several copies of the app (as on Vercel) need the same values, so set them on the host there.
-if [ -z "${SESSION_SECRET:-}" ]; then
+if [ -z "${SESSION_SECRET:-}" ] && [ -n "${DATABASE_URL:-}" ]; then
+  # Every copy gets the same DATABASE_URL (it holds the database password), so a secret derived from it
+  # is the same in every copy without storing another value. Setting SESSION_SECRET explicitly is still better.
+  SESSION_SECRET=$(printf 'tooltrack-session:%s' "$DATABASE_URL" | sha256sum | cut -d' ' -f1); export SESSION_SECRET
+  echo "SESSION_SECRET not set: derived from DATABASE_URL, so every copy shares it"
+elif [ -z "${SESSION_SECRET:-}" ]; then
   SESSION_SECRET=$(head -c 32 /dev/urandom | base64 | tr -d '\n'); export SESSION_SECRET
   echo "SESSION_SECRET not set: generated one for this container only"
 fi
