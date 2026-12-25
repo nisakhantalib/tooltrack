@@ -14,7 +14,7 @@ For whoever deploys or supports the app. The live demo runs on Vercel (Docker co
 | `DB_POOL_SIZE` | No | Connections per copy (default 5). Keep copies × pool size under the database's limit. |
 | `TZ` | No | `Asia/Kuala_Lumpur` in the image, so "today" matches Malaysia. |
 
-If `SESSION_SECRET` or `API_KEY` is missing, the container makes random ones and logs a line: fine for one copy, wrong for several.
+If `SESSION_SECRET` is missing, the container derives it from `DATABASE_URL` (the same in every copy, and secret because it holds the database password); without either, it makes a random one, which is only right for a single copy. If `API_KEY` is missing, each container makes a random one: the PHP planner still works, because it calls the Java app inside the same container, but outside callers such as the Python import can't write until `API_KEY` is set. The live demo currently relies on these fallbacks; setting both values in Vercel → Settings → Environment Variables is the better production set-up.
 
 ## Deploy
 
