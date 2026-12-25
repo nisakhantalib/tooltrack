@@ -4,14 +4,21 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.nisakhantalib.tooltrack.security.SessionToken;
+import com.nisakhantalib.tooltrack.service.AuthService;
 import com.nisakhantalib.tooltrack.web.ApiKeyInterceptor;
+import com.nisakhantalib.tooltrack.web.AuthInterceptor;
 import com.nisakhantalib.tooltrack.web.CookieFlashMapManager;
 import com.nisakhantalib.tooltrack.web.CsrfInterceptor;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.util.Base64;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.logging.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
@@ -25,11 +32,30 @@ import org.springframework.web.servlet.config.annotation.ViewResolverRegistry;
 import org.springframework.web.servlet.FlashMapManager;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurationSupport;
 
-/** Spring MVC: JSP views, static files, JSON date format and the two interceptors. */
+/** Spring MVC: JSP views, static files, JSON date format, and the API key, CSRF and sign-in interceptors. */
 @Configuration
 @ComponentScan(basePackages = "com.nisakhantalib.tooltrack.web")
 public class WebConfig extends WebMvcConfigurationSupport {
     private static final Logger LOG = Logger.getLogger(WebConfig.class.getName());
+
+    @Autowired private AuthService auth;
+    @Autowired private Clock clock;
+
+    /**
+     * Signs the sign-in cookie. Every copy of the app (and the PHP module) must share SESSION_SECRET, or a cookie
+     * signed by one copy is refused by the next. Without it, a random secret is used: fine for one local copy only.
+     */
+    @Bean
+    public SessionToken sessionToken() {
+        String secret = AppConfig.env("SESSION_SECRET", "");
+        if (secret.isEmpty()) {
+            byte[] random = new byte[32];
+            new SecureRandom().nextBytes(random);
+            secret = Base64.getEncoder().encodeToString(random);
+            LOG.warning("SESSION_SECRET not set: using a random secret, so sign-ins end when the app restarts");
+        }
+        return new SessionToken(secret);
+    }
 
     /** A view name such as "tools" becomes /WEB-INF/jsp/tools.jsp. */
     @Override
@@ -47,7 +73,9 @@ public class WebConfig extends WebMvcConfigurationSupport {
         String apiKey = AppConfig.env("API_KEY", "dev-key");
         if ("dev-key".equals(apiKey)) LOG.warning("API_KEY not set: using the development key 'dev-key'");
         registry.addInterceptor(new ApiKeyInterceptor(apiKey)).addPathPatterns("/api/**");
-        registry.addInterceptor(new CsrfInterceptor()).addPathPatterns("/**").excludePathPatterns("/api/**", "/css/**");
+        registry.addInterceptor(new CsrfInterceptor()).addPathPatterns("/**").excludePathPatterns("/api/**", "/css/**", "/health");
+        registry.addInterceptor(new AuthInterceptor(auth, sessionToken(), clock)).addPathPatterns("/**")
+            .excludePathPatterns("/api/**", "/css/**", "/health", "/login", "/logout");
     }
 
     /**

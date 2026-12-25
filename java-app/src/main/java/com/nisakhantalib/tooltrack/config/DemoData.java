@@ -23,6 +23,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public final class DemoData {
     private static final Logger LOG = Logger.getLogger(DemoData.class.getName());
     private static final long LOCK_ID = 4_242_001L;
+    /** Raise this when schema.sql or seed.sql changes, so the live demo reloads the same day instead of tomorrow. */
+    static final int DATA_VERSION = 2;
 
     private DemoData() { }
 
@@ -39,7 +41,10 @@ public final class DemoData {
         }
     }
 
-    /** In one transaction, under an advisory lock: if the data wasn't loaded today, drop it and load it again. */
+    /**
+     * In one transaction, under an advisory lock so only one copy of the app does it: if the data wasn't loaded
+     * today, or was loaded from an older version of the schema, drop it and load it again.
+     */
     static void reloadPostgresIfStale(JdbcTemplate jdbc) {
         jdbc.execute((ConnectionCallback<Void>) con -> {
             boolean auto = con.getAutoCommit();
@@ -47,19 +52,20 @@ public final class DemoData {
             try (Statement st = con.createStatement()) {
                 st.execute("SELECT pg_advisory_xact_lock(" + LOCK_ID + ")");
                 boolean fresh = false;
-                try (ResultSet rs = st.executeQuery("SELECT to_regclass('demo_meta') IS NOT NULL")) {
-                    if (rs.next() && rs.getBoolean(1)) {
-                        try (ResultSet r2 = st.executeQuery("SELECT COUNT(*) FROM demo_meta WHERE loaded_on = CURRENT_DATE")) {
+                try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM information_schema.columns "
+                        + "WHERE table_name = 'demo_meta' AND column_name = 'version'")) {
+                    if (rs.next() && rs.getInt(1) > 0) {
+                        try (ResultSet r2 = st.executeQuery("SELECT COUNT(*) FROM demo_meta WHERE loaded_on = CURRENT_DATE AND version = " + DATA_VERSION)) {
                             fresh = r2.next() && r2.getInt(1) > 0;
                         }
                     }
                 }
                 if (!fresh) {
-                    st.execute("DROP TABLE IF EXISTS tool_event, work_order, transfer, tool, base, demo_meta CASCADE");
+                    st.execute("DROP TABLE IF EXISTS tool_event, work_order, transfer, tool, base, app_user, sign_in_log, demo_meta CASCADE");
                     for (String sql : statements(toPostgres(read("/db/schema.sql")))) st.execute(sql);
                     for (String sql : statements(toPostgres(read("/db/seed.sql")))) st.execute(sql);
-                    st.execute("CREATE TABLE demo_meta (loaded_on DATE NOT NULL)");
-                    st.execute("INSERT INTO demo_meta (loaded_on) VALUES (CURRENT_DATE)");
+                    st.execute("CREATE TABLE demo_meta (loaded_on DATE NOT NULL, version INT NOT NULL)");
+                    st.execute("INSERT INTO demo_meta (loaded_on, version) VALUES (CURRENT_DATE, " + DATA_VERSION + ")");
                     LOG.info("Demo data reloaded in PostgreSQL");
                 }
                 con.commit();
@@ -71,6 +77,11 @@ public final class DemoData {
             }
             return null;
         });
+    }
+
+    /** Runs a script as written, for MySQL and MariaDB, which understand its DATE_ADD syntax. */
+    public static void runNative(JdbcTemplate jdbc, String resource) {
+        for (String statement : statements(read(resource))) jdbc.execute(statement);
     }
 
     public static void run(JdbcTemplate jdbc, String resource) {
