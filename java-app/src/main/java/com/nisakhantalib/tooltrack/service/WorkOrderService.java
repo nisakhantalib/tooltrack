@@ -110,14 +110,16 @@ public class WorkOrderService {
 
     /** Moves a work order along its workflow, and applies the effects on the tool. */
     @Transactional
-    public WorkOrder changeStatus(int id, String newStatus, String actor) {
+    public WorkOrder changeStatus(int id, String newStatus, Actor actor) {
         WorkOrderStatus next = ToolService.parse(WorkOrderStatus.class, newStatus == null ? "" : newStatus, "status");
         WorkOrder w = get(id);
         if (!w.getStatus().canMoveTo(next)) {
             throw new RuleException("Can't move " + w.getReference() + " from " + w.getStatus().getLabel() + " to " + next.getLabel());
         }
+        String problem = needsSupervisor(w, next);
+        if (problem != null && !actor.isSupervisor()) throw new RuleException(problem);
         workOrders.updateStatus(id, next);
-        String who = ToolService.actor(actor);
+        String who = ToolService.actor(actor.name());
         if (next == WorkOrderStatus.IN_PROGRESS) {
             events.insert(w.getToolId(), "WORK_ORDER", w.getReference() + " started: " + w.getTitle(), who);
         } else if (next.isClosed()) {
@@ -134,6 +136,18 @@ public class WorkOrderService {
             }
         }
         return get(id);
+    }
+
+    /**
+     * Steps only a supervisor may take, or null if anyone who can change data may. Cancelling drops planned work,
+     * and finishing a certification renews the tool's certificate, so both need a supervisor's sign-off.
+     */
+    public static String needsSupervisor(WorkOrder w, WorkOrderStatus next) {
+        if (next == WorkOrderStatus.CANCELLED) return "Only a base supervisor can cancel a work order";
+        if (next == WorkOrderStatus.DONE && w.getType() == WorkOrderType.CERTIFICATION) {
+            return "A certification renews the certificate, so a base supervisor has to sign it off";
+        }
+        return null;
     }
 
     private void mark(List<WorkOrder> items) {

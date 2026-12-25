@@ -67,6 +67,22 @@ public class ToolService {
 
     public List<ToolEvent> recentEvents(int limit) { return events.recent(limit); }
 
+    public static final int ACTIVITY_LIMIT = 500;
+
+    /** The activity log for the Activity page and its CSV export. Dates are YYYY-MM-DD; blank means no limit. */
+    public List<ToolEvent> activity(String actor, String type, String from, String to) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        LocalDate f = Inputs.text(from).isEmpty() ? null : Inputs.date(from, "from", null, null, errors);
+        LocalDate t = Inputs.text(to).isEmpty() ? null : Inputs.date(to, "to", null, null, errors);
+        if (f != null && t != null && t.isBefore(f)) errors.put("to", "The end date is before the start date");
+        if (!errors.isEmpty()) throw new ValidationException(errors);
+        return events.search(Inputs.text(actor), Inputs.text(type), f, t, ACTIVITY_LIMIT);
+    }
+
+    public List<String> activityActors() { return events.actors(); }
+
+    public List<String> activityTypes() { return events.types(); }
+
     /** Sends an available tool to a rig. Blocked by an expired certificate, open work orders or a pending transfer. */
     @Transactional
     public Tool dispatch(int toolId, String rig, String actor) {
@@ -113,6 +129,38 @@ public class ToolService {
         return workOrders.findById(id).orElseThrow();
     }
 
+    /** Serial numbers look like WL-1042 or MWD-2215: 2 to 4 capital letters, a dash and 4 digits. */
+    public static final java.util.regex.Pattern SERIAL = java.util.regex.Pattern.compile("[A-Z]{2,4}-\\d{4}");
+
+    /**
+     * Adds a tool to the register (used by the REST API and the Python bulk import). The base is given by its
+     * code, for example MRI. A tool with an expired certificate can be added, but it can't go to a rig until recertified.
+     */
+    @Transactional
+    public Tool create(String serialNo, String toolType, String category, String baseCode, String certDue, String lastService, String actor) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        String serial = Inputs.text(serialNo).toUpperCase();
+        if (!SERIAL.matcher(serial).matches()) errors.put("serialNo", "Serial number must look like WL-1042 (2-4 letters, a dash, 4 digits)");
+        else if (tools.serialExists(serial)) errors.put("serialNo", serial + " is already in the register");
+        String type = Inputs.text(toolType);
+        if (type.isEmpty() || type.length() > 60) errors.put("toolType", "Enter the tool type (60 characters or fewer)");
+        String cat = Inputs.text(category);
+        if (cat.isEmpty() || cat.length() > 30) errors.put("category", "Enter the category (30 characters or fewer)");
+        String code = Inputs.text(baseCode).toUpperCase();
+        Base base = bases.findAll().stream().filter(b -> b.getCode().equals(code)).findFirst().orElse(null);
+        if (base == null) errors.put("baseCode", "Unknown base code: " + (code.isEmpty() ? "(empty)" : code));
+        LocalDate cert = Inputs.date(certDue, "certDue", null, null, errors);
+        LocalDate last = null;
+        if (!Inputs.text(lastService).isEmpty()) {
+            last = Inputs.date(lastService, "lastService", null, null, errors);
+            if (last != null && last.isAfter(today())) errors.put("lastService", "Last service can't be in the future");
+        }
+        if (!errors.isEmpty()) throw new ValidationException(errors);
+        int id = tools.insert(serial, type, cat, base.getId(), cert, last);
+        events.insert(id, "CREATED", "Added to the register at " + base.getName(), actor(actor));
+        return get(id);
+    }
+
     public List<Transfer> transfers(String status, Integer toolId) {
         TransferStatus s = (status == null || status.isBlank()) ? null : parse(TransferStatus.class, status, "status");
         List<Transfer> list = transfers.find(s, toolId);
@@ -156,6 +204,23 @@ public class ToolService {
         return x;
     }
 
+    /**
+     * A supervisor approves a requested transfer. Separation of duties: the person who requested it can't approve it,
+     * so every transfer has been seen by two people before the tool leaves the base.
+     */
+    @Transactional
+    public Transfer approve(int transferId, Actor approver) {
+        Transfer x = transfer(transferId);
+        if (!approver.isSupervisor()) throw new RuleException("Only a base supervisor can approve a transfer");
+        require(x, TransferStatus.APPROVED);
+        if (approver.name().equalsIgnoreCase(x.getRequestedBy())) {
+            throw new RuleException("You requested " + x.getReference() + ", so another supervisor has to approve it");
+        }
+        transfers.markApproved(transferId, approver.name());
+        events.insert(x.getToolId(), "TRANSFER", "Transfer " + x.getReference() + " approved", approver.name());
+        return transfer(transferId);
+    }
+
     @Transactional
     public Transfer ship(int transferId, String actor) {
         Transfer x = transfer(transferId);
@@ -177,11 +242,12 @@ public class ToolService {
     }
 
     @Transactional
-    public Transfer cancel(int transferId, String actor) {
+    public Transfer cancel(int transferId, Actor actor) {
         Transfer x = transfer(transferId);
+        if (!actor.isSupervisor()) throw new RuleException("Only a base supervisor can cancel a transfer");
         require(x, TransferStatus.CANCELLED);
         transfers.markCancelled(transferId);
-        events.insert(x.getToolId(), "TRANSFER", "Transfer " + x.getReference() + " cancelled", actor(actor));
+        events.insert(x.getToolId(), "TRANSFER", "Transfer " + x.getReference() + " cancelled", actor(actor.name()));
         return transfer(transferId);
     }
 
@@ -198,7 +264,7 @@ public class ToolService {
 
     static String actor(String actor) {
         String a = Inputs.text(actor);
-        return a.isEmpty() ? "Unknown" : (a.length() > 60 ? a.substring(0, 60) : a);
+        return a.isEmpty() ? "API client" : (a.length() > 60 ? a.substring(0, 60) : a);
     }
 
     static <E extends Enum<E>> E parse(Class<E> type, String text, String field) {

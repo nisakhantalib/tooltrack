@@ -3,8 +3,8 @@ package com.nisakhantalib.tooltrack.service;
 import java.util.List;
 
 /**
- * The fictional team in the sample data. The app has no sign-in yet, so forms ask who is doing the action
- * and the name goes into the tool history.
+ * The fictional technicians in the sample data, offered as assignees on new work orders.
+ * Who did an action comes from the sign-in, not from this list.
  */
 public final class People {
     public static final List<String> COORDINATORS = List.of("Farah Nadia", "Jonathan Lee", "Siti Rahmah");
