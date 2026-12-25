@@ -66,6 +66,7 @@ public class WebConfig extends WebMvcConfigurationSupport {
     @Override
     protected void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/css/**").addResourceLocations("/css/");
+        registry.addResourceHandler("/js/**").addResourceLocations("/js/");
     }
 
     @Override
@@ -73,9 +74,9 @@ public class WebConfig extends WebMvcConfigurationSupport {
         String apiKey = AppConfig.env("API_KEY", "dev-key");
         if ("dev-key".equals(apiKey)) LOG.warning("API_KEY not set: using the development key 'dev-key'");
         registry.addInterceptor(new ApiKeyInterceptor(apiKey)).addPathPatterns("/api/**");
-        registry.addInterceptor(new CsrfInterceptor()).addPathPatterns("/**").excludePathPatterns("/api/**", "/css/**", "/health");
+        registry.addInterceptor(new CsrfInterceptor()).addPathPatterns("/**").excludePathPatterns("/api/**", "/css/**", "/js/**", "/health");
         registry.addInterceptor(new AuthInterceptor(auth, sessionToken(), clock)).addPathPatterns("/**")
-            .excludePathPatterns("/api/**", "/css/**", "/health", "/login", "/logout");
+            .excludePathPatterns("/api/**", "/css/**", "/js/**", "/health", "/login", "/logout");
     }
 
     /**
