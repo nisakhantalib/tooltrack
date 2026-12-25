@@ -18,7 +18,7 @@ public class ToolDao {
         "SELECT t.id, t.serial_no, t.tool_type, t.category, t.base_id, b.code AS base_code, b.name AS base_name, "
         + "t.status, t.location, t.cert_due, t.last_service, "
         + "(SELECT COUNT(*) FROM work_order w WHERE w.tool_id = t.id AND w.status IN ('OPEN', 'IN_PROGRESS')) AS open_wo, "
-        + "(SELECT COUNT(*) FROM transfer x WHERE x.tool_id = t.id AND x.status = 'REQUESTED') AS pending_transfers "
+        + "(SELECT COUNT(*) FROM transfer x WHERE x.tool_id = t.id AND x.status IN ('REQUESTED', 'APPROVED')) AS pending_transfers "
         + "FROM tool t JOIN base b ON b.id = t.base_id";
 
     private static final RowMapper<Tool> MAPPER = (rs, n) -> {
@@ -67,6 +67,29 @@ public class ToolDao {
 
     public List<String> categories() {
         return jdbc.queryForList("SELECT DISTINCT category FROM tool ORDER BY category", String.class);
+    }
+
+    public boolean serialExists(String serialNo) {
+        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM tool WHERE serial_no = ?", Integer.class, serialNo);
+        return n != null && n > 0;
+    }
+
+    /** Adds a tool to the register as available at its base. Returns the new id. */
+    public int insert(String serialNo, String toolType, String category, int baseId, LocalDate certDue, LocalDate lastService) {
+        org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
+        jdbc.update(con -> {
+            java.sql.PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO tool (serial_no, tool_type, category, base_id, status, cert_due, last_service) VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?)",
+                new String[] {"id"});
+            ps.setString(1, serialNo);
+            ps.setString(2, toolType);
+            ps.setString(3, category);
+            ps.setInt(4, baseId);
+            ps.setDate(5, Date.valueOf(certDue));
+            ps.setDate(6, lastService == null ? null : Date.valueOf(lastService));
+            return ps;
+        }, keys);
+        return keys.getKey().intValue();
     }
 
     public void updateStatus(int id, ToolStatus status, String location) {

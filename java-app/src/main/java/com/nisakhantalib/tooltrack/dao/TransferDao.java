@@ -34,6 +34,9 @@ public class TransferDao {
         x.setStatus(TransferStatus.valueOf(rs.getString("status")));
         x.setRequestedBy(rs.getString("requested_by"));
         x.setRequestedAt(rs.getTimestamp("requested_at").toLocalDateTime());
+        x.setApprovedBy(rs.getString("approved_by"));
+        Timestamp approved = rs.getTimestamp("approved_at");
+        if (approved != null) x.setApprovedAt(approved.toLocalDateTime());
         x.setEta(rs.getDate("eta").toLocalDate());
         Timestamp shipped = rs.getTimestamp("shipped_at");
         if (shipped != null) x.setShippedAt(shipped.toLocalDateTime());
@@ -75,6 +78,10 @@ public class TransferDao {
             return ps;
         }, keys);
         return keys.getKey().intValue();
+    }
+
+    public void markApproved(int id, String approver) {
+        jdbc.update("UPDATE transfer SET status = 'APPROVED', approved_by = ?, approved_at = CURRENT_TIMESTAMP WHERE id = ?", approver, id);
     }
 
     public void markShipped(int id) {

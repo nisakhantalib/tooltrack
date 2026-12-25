@@ -29,6 +29,27 @@ public class EventDao {
         return jdbc.query(SELECT + " WHERE e.tool_id = ? ORDER BY e.event_time DESC, e.id DESC", MAPPER, toolId);
     }
 
+    /** The activity log, newest first. Every filter is optional; from and to are inclusive days. */
+    public List<ToolEvent> search(String actor, String type, java.time.LocalDate from, java.time.LocalDate to, int limit) {
+        StringBuilder sql = new StringBuilder(SELECT).append(" WHERE 1 = 1");
+        List<Object> params = new java.util.ArrayList<>();
+        if (actor != null && !actor.isBlank()) { sql.append(" AND e.actor = ?"); params.add(actor); }
+        if (type != null && !type.isBlank()) { sql.append(" AND e.event_type = ?"); params.add(type); }
+        if (from != null) { sql.append(" AND e.event_time >= ?"); params.add(java.sql.Timestamp.valueOf(from.atStartOfDay())); }
+        if (to != null) { sql.append(" AND e.event_time < ?"); params.add(java.sql.Timestamp.valueOf(to.plusDays(1).atStartOfDay())); }
+        sql.append(" ORDER BY e.event_time DESC, e.id DESC LIMIT ?");
+        params.add(limit);
+        return jdbc.query(sql.toString(), MAPPER, params.toArray());
+    }
+
+    public List<String> actors() {
+        return jdbc.queryForList("SELECT DISTINCT actor FROM tool_event ORDER BY actor", String.class);
+    }
+
+    public List<String> types() {
+        return jdbc.queryForList("SELECT DISTINCT event_type FROM tool_event ORDER BY event_type", String.class);
+    }
+
     public List<ToolEvent> recent(int limit) {
         return jdbc.query(SELECT + " ORDER BY e.event_time DESC, e.id DESC LIMIT ?", MAPPER, limit);
     }
