@@ -119,7 +119,7 @@ class ApiControllerTest {
     }
 
     @Test
-    void transferRequestThenShip() throws Exception {
+    void transferRequestApproveThenShip() throws Exception {
         String body = "{\"toolId\":" + id("MTR-3122") + ",\"toBaseId\":3,\"eta\":\"2099-01-10\",\"requestedBy\":\"Farah Nadia\"}";
         String location = mvc.perform(json(post("/api/transfers"), body))
             .andExpect(status().isCreated())
@@ -127,6 +127,14 @@ class ApiControllerTest {
             .andExpect(header().string("Location", containsString("/api/transfers/")))
             .andReturn().getResponse().getHeader("Location");
         String transferId = location.substring(location.lastIndexOf('/') + 1);
+        mvc.perform(json(post("/api/transfers/" + transferId + "/ship"), "{}"))
+            .andExpect(status().isConflict());
+        mvc.perform(json(post("/api/transfers/" + transferId + "/approve"), "{\"actor\":\"Farah Nadia\"}"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.error", containsString("another supervisor")));
+        mvc.perform(json(post("/api/transfers/" + transferId + "/approve"), "{\"actor\":\"Jonathan Lee\"}"))
+            .andExpect(jsonPath("$.status").value("APPROVED"))
+            .andExpect(jsonPath("$.approvedBy").value("Jonathan Lee"));
         mvc.perform(json(post("/api/transfers/" + transferId + "/ship"), "{}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("SHIPPED"));
@@ -140,5 +148,17 @@ class ApiControllerTest {
         mvc.perform(get("/api/tools/9999")).andExpect(status().isNotFound());
         mvc.perform(get("/api/transfers/9999")).andExpect(status().isNotFound());
         mvc.perform(get("/api/work-orders/9999")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void createToolReturns201OrFieldErrors() throws Exception {
+        mvc.perform(json(post("/api/tools"), "{\"serialNo\":\"CTI-6099\",\"toolType\":\"Coiled tubing injector head\","
+                + "\"category\":\"Well intervention\",\"baseCode\":\"LBN\",\"certDue\":\"2099-06-30\",\"actor\":\"Import\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.serialNo").value("CTI-6099"))
+            .andExpect(jsonPath("$.status").value("AVAILABLE"));
+        mvc.perform(json(post("/api/tools"), "{\"serialNo\":\"CTI-6099\",\"toolType\":\"x\",\"category\":\"y\",\"baseCode\":\"LBN\",\"certDue\":\"2099-06-30\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.fields.serialNo", containsString("already")));
     }
 }

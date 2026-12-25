@@ -15,6 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.nisakhantalib.tooltrack.config.WebConfig;
+import com.nisakhantalib.tooltrack.security.SessionToken;
+import java.time.Instant;
 import com.nisakhantalib.tooltrack.testutil.TestDatabase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,25 +30,31 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
-/** The JSP pages' controllers: models, redirects, CSRF protection and the PDF downloads. */
+/** The JSP pages' controllers: sign-in, roles, models, redirects, CSRF protection, the PDFs and the CSV export. */
 @SpringJUnitWebConfig({TestDatabase.class, WebConfig.class})
 @Transactional
 class PageControllerTest {
     @Autowired WebApplicationContext context;
     @Autowired JdbcTemplate jdbc;
+    @Autowired SessionToken tokens;
     private MockMvc mvc;
     private Cookie csrfCookie;
     private String csrf;
 
     @BeforeEach
     void setUp() throws Exception {
-        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        // Every request is signed in as Farah (supervisor) unless a test sends another TT_AUTH cookie.
+        mvc = MockMvcBuilders.webAppContextSetup(context).defaultRequest(get("/").cookie(signedIn("farah", "SUPERVISOR", "Farah Nadia"))).build();
         MvcResult first = mvc.perform(get("/tools")).andReturn();
         csrf = (String) first.getModelAndView().getModel().get("csrf");
         csrfCookie = first.getResponse().getCookie("TT_CSRF");
     }
 
     private int id(String serial) { return TestDatabase.toolId(jdbc, serial); }
+
+    private Cookie signedIn(String username, String role, String fullName) {
+        return new Cookie(SessionToken.COOKIE, tokens.issue(username, role, fullName, Instant.now().plusSeconds(3600)));
+    }
 
     @Test
     void dashboardRendersWithChartsAndSummary() throws Exception {
@@ -137,5 +145,135 @@ class PageControllerTest {
         // (a query string, as a browser sends it: Spring matches flash messages to the redirect URL's query)
         mvc.perform(get("/tools/view?id=" + toolId).cookie(csrfCookie, flash))
             .andExpect(model().attribute("flashOk", containsString("sent to Rig Kenari-A")));
+    }
+
+    // ---- Sign-in and roles ----
+
+    @Test
+    void withoutSigningInAPageGoesToTheLoginPageAndComesBack() throws Exception {
+        MockMvc anonymous = MockMvcBuilders.webAppContextSetup(context).build();
+        anonymous.perform(get("/tools?status=ON_JOB"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/login?next=%2Ftools%3Fstatus%3DON_JOB"));
+        anonymous.perform(get("/health")).andExpect(status().isOk());
+        anonymous.perform(get("/api/summary")).andExpect(status().isOk());
+    }
+
+    @Test
+    void anEditedSignInCookieIsTreatedAsSignedOut() throws Exception {
+        MockMvc anonymous = MockMvcBuilders.webAppContextSetup(context).build();
+        String good = tokens.issue("viewer", "VIEWER", "Guest Viewer", Instant.now().plusSeconds(600));
+        String bad = good.substring(0, good.length() - 2) + (good.endsWith("AA") ? "BB" : "AA");
+        anonymous.perform(get("/tools").cookie(new Cookie(SessionToken.COOKIE, bad))).andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void signingInSetsTheCookieAndRedirectsToTheRequestedPage() throws Exception {
+        MockMvc anonymous = MockMvcBuilders.webAppContextSetup(context).build();
+        MvcResult form = anonymous.perform(get("/login")).andExpect(status().isOk()).andReturn();
+        String token = (String) form.getModelAndView().getModel().get("csrf");
+        Cookie csrfC = form.getResponse().getCookie("TT_CSRF");
+        MvcResult r = anonymous.perform(post("/login").cookie(csrfC).param("_csrf", token)
+                .param("username", "aiman").param("password", "demo1234").param("next", "/transfers"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/transfers")).andReturn();
+        Cookie auth = r.getResponse().getCookie(SessionToken.COOKIE);
+        assertEquals("/", auth.getPath(), "the PHP module under /analytics reads it too");
+        assertEquals(true, auth.isHttpOnly());
+        assertEquals("aiman", tokens.verify(auth.getValue(), Instant.now()).orElseThrow().username());
+    }
+
+    @Test
+    void aWrongPasswordShowsTheFormAgainWith401() throws Exception {
+        MockMvc anonymous = MockMvcBuilders.webAppContextSetup(context).build();
+        MvcResult form = anonymous.perform(get("/login")).andReturn();
+        anonymous.perform(post("/login").cookie(form.getResponse().getCookie("TT_CSRF"))
+                .param("_csrf", (String) form.getModelAndView().getModel().get("csrf"))
+                .param("username", "aiman").param("password", "wrong"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(model().attribute("error", containsString("Wrong username or password")));
+    }
+
+    @Test
+    void theNextParameterCanNotSendPeopleToAnotherSite() {
+        assertEquals("/", AuthController.safeNext("https://evil.example"));
+        assertEquals("/", AuthController.safeNext("//evil.example"));
+        assertEquals("/", AuthController.safeNext("/\\evil.example"));
+        assertEquals("/tools?status=ON_JOB", AuthController.safeNext("/tools?status=ON_JOB"));
+    }
+
+    @Test
+    void aViewerCanReadButNotChange() throws Exception {
+        Cookie viewer = signedIn("viewer", "VIEWER", "Guest Viewer");
+        mvc.perform(get("/tools").cookie(viewer)).andExpect(status().isOk());
+        mvc.perform(post("/tools/dispatch").cookie(viewer, csrfCookie).param("_csrf", csrf)
+                .param("id", String.valueOf(id("MTR-3105"))).param("rig", "Rig Kenari-A"))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/work-orders/new").cookie(viewer)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aTechnicianCanNotApproveATransferOrOpenTheTeamPage() throws Exception {
+        Cookie aiman = signedIn("aiman", "TECHNICIAN", "Aiman Hakim");
+        int requested = jdbc.queryForObject("SELECT id FROM transfer WHERE status = 'REQUESTED'", Integer.class);
+        mvc.perform(post("/transfers/approve").cookie(aiman, csrfCookie).param("_csrf", csrf).param("id", String.valueOf(requested)))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/team").cookie(aiman)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void theRoleComesFromTheDatabaseNotTheCookie() throws Exception {
+        // A cookie claiming SUPERVISOR for a technician account still gets technician rights.
+        Cookie claims = signedIn("aiman", "SUPERVISOR", "Aiman Hakim");
+        mvc.perform(get("/team").cookie(claims)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aSupervisorApprovesAndTheirNameIsRecorded() throws Exception {
+        int requested = jdbc.queryForObject("SELECT id FROM transfer WHERE status = 'REQUESTED'", Integer.class);
+        mvc.perform(post("/transfers/approve").cookie(csrfCookie).param("_csrf", csrf).param("id", String.valueOf(requested)))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(flash().attribute("flashOk", containsString("approved")));
+        assertEquals("Farah Nadia", jdbc.queryForObject("SELECT approved_by FROM transfer WHERE id = ?", String.class, requested));
+    }
+
+    @Test
+    void actionsAreRecordedUnderTheSignedInName() throws Exception {
+        int toolId = id("MTR-3105");
+        mvc.perform(post("/tools/dispatch").cookie(signedIn("aiman", "TECHNICIAN", "Aiman Hakim"), csrfCookie).param("_csrf", csrf)
+                .param("id", String.valueOf(toolId)).param("rig", "Rig Kenari-A").param("actor", "Someone Else"))
+            .andExpect(status().is3xxRedirection());
+        assertEquals("Aiman Hakim", jdbc.queryForObject(
+            "SELECT actor FROM tool_event WHERE tool_id = ? ORDER BY id DESC LIMIT 1", String.class, toolId));
+    }
+
+    @Test
+    void supervisorsCanUnlockAnAccount() throws Exception {
+        jdbc.update("UPDATE app_user SET failed_logins = 5, locked_until = ? WHERE username = 'kumar'",
+            java.sql.Timestamp.valueOf(java.time.LocalDateTime.now().plusMinutes(10)));
+        mvc.perform(get("/team")).andExpect(status().isOk()).andExpect(model().attributeExists("users", "signIns"));
+        mvc.perform(post("/team/unlock").cookie(csrfCookie).param("_csrf", csrf).param("username", "kumar"))
+            .andExpect(redirectedUrl("/team"));
+        assertEquals(0, jdbc.queryForObject("SELECT failed_logins FROM app_user WHERE username = 'kumar'", Integer.class));
+    }
+
+    // ---- Activity log ----
+
+    @Test
+    void activityCsvIsExcelSafe() throws Exception {
+        int toolId = id("MTR-3105");
+        jdbc.update("INSERT INTO tool_event (tool_id, event_type, description, actor) VALUES (?, 'NOTE', '=HYPERLINK(\"x\")', 'Farah Nadia')", toolId);
+        String csv = mvc.perform(get("/activity.csv").param("type", "NOTE"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("text/csv;charset=UTF-8"))
+            .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        org.junit.jupiter.api.Assertions.assertTrue(csv.contains("\"'=HYPERLINK(\"\"x\"\")\""), csv);
+    }
+
+    @Test
+    void activityPageShowsFilterErrorsInsteadOfFailing() throws Exception {
+        mvc.perform(get("/activity").param("from", "2026-12-31").param("to", "2026-01-01"))
+            .andExpect(status().isOk())
+            .andExpect(model().attribute("filterError", containsString("before")));
     }
 }
