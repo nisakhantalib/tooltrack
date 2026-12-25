@@ -6,6 +6,7 @@ function page_start(string $title, string $crumb, string $active, string $appUrl
 {
     $nav = [
         'dashboard' => ['index.php', 'Certificate expiry', '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/>'],
+        'plan' => ['plan.php', 'Recertification planner', '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>'],
         'report' => ['report.php', 'Printable list', '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'],
     ];
     ?>
