@@ -1,0 +1,30 @@
+name: Daily certificate reminder
+
+# Runs the Python reminder against the live demo every morning (08:17 Malaysia time) and keeps the list as a
+# downloadable CSV. The run page shows the summary. Can also be started by hand from the Actions tab.
+on:
+  schedule:
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check certificates on the live demo
+        working-directory: ops-scripts
+        run: |
+          set +e
+          python3 cert_reminder.py --api https://tooltrack-ashen.vercel.app/tooltrack/api --days 30 \
+            --csv certificates-due.csv --markdown "$GITHUB_STEP_SUMMARY"
+          code=$?
+          if [ $code -eq 2 ]; then echo "::warning::A certificate expired while the tool is on a rig"; fi
+          [ $code -le 2 ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: certificates-due
+          path: ops-scripts/certificates-due.csv

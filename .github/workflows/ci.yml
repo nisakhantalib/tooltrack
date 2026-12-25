@@ -6,6 +6,7 @@ on:
 
 jobs:
   java:
+    name: Java tests (H2)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +23,35 @@ jobs:
           name: tooltrack-war
           path: java-app/target/tooltrack.war
 
+  java-mysql:
+    name: Java tests on MySQL 8
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: tooltrack_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run the same JUnit tests against a real MySQL database
+        run: mvn -B test
+        working-directory: java-app
+        env:
+          TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/tooltrack_test
+          TEST_DB_USER: root
+          TEST_DB_PASSWORD: root
+
   php:
+    name: PHP tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +63,20 @@ jobs:
         run: composer install --no-progress && composer test
         working-directory: php-reports
 
+  python:
+    name: Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run pytest
+        run: pip install -r requirements-dev.txt && python -m pytest -v tests
+        working-directory: ops-scripts
+
   smoke:
+    name: Container smoke test
     needs: java
     runs-on: ubuntu-latest
     steps:
@@ -43,12 +85,20 @@ jobs:
         run: docker build -t tooltrack .
       - name: Start it in demo mode
         run: |
-          docker run -d -p 10000:10000 -e API_KEY=ci-key --name tooltrack tooltrack
-          for i in $(seq 1 90); do curl -s http://localhost:10000/tooltrack/api/summary | grep -q totalTools && break; sleep 2; done
+          docker run -d -p 10000:10000 -e API_KEY=ci-key -e SESSION_SECRET=ci-session-secret-0123456789-abcdefgh --name tooltrack tooltrack
+          for i in $(seq 1 90); do curl -s http://localhost:10000/tooltrack/health | grep -q '"UP"' && break; sleep 2; done
       - name: End-to-end smoke test
         run: BASE=http://localhost:10000/tooltrack API_KEY=ci-key bash scripts/smoke-test.sh
-      - name: PHP analytics page answers
-        run: curl -sf http://localhost:10000/analytics/ | grep -q "Certificate expiry"
+      - name: PHP pages answer
+        run: |
+          curl -sf http://localhost:10000/analytics/ | grep -q "Certificate expiry"
+          curl -sf http://localhost:10000/analytics/plan.php | grep -q "Recertification planner"
+      - name: Python scripts work against the container
+        run: |
+          cd ops-scripts
+          python3 cert_reminder.py --api http://localhost:10000/tooltrack/api --csv due.csv || [ $? -le 2 ]
+          TOOLTRACK_API_KEY=ci-key python3 import_tools.py samples/new_tools.csv --api http://localhost:10000/tooltrack/api || [ $? -eq 1 ]
+          test "$(curl -s 'http://localhost:10000/tooltrack/api/tools?q=MWD-226' | grep -o '"serialNo"' | wc -l)" -eq 2
       - name: Container log (on failure)
         if: failure()
         run: docker logs tooltrack | tail -100
