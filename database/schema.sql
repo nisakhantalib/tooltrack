@@ -30,6 +30,8 @@ CREATE TABLE transfer (
     status        VARCHAR(12)  NOT NULL,
     requested_by  VARCHAR(60)  NOT NULL,
     requested_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    approved_by   VARCHAR(60),
+    approved_at   TIMESTAMP    NULL,
     eta           DATE         NOT NULL,
     shipped_at    TIMESTAMP    NULL,
     received_at   TIMESTAMP    NULL,
@@ -37,7 +39,7 @@ CREATE TABLE transfer (
     CONSTRAINT fk_transfer_tool FOREIGN KEY (tool_id) REFERENCES tool (id),
     CONSTRAINT fk_transfer_from FOREIGN KEY (from_base_id) REFERENCES base (id),
     CONSTRAINT fk_transfer_to   FOREIGN KEY (to_base_id) REFERENCES base (id),
-    CONSTRAINT chk_transfer_status CHECK (status IN ('REQUESTED', 'SHIPPED', 'RECEIVED', 'CANCELLED'))
+    CONSTRAINT chk_transfer_status CHECK (status IN ('REQUESTED', 'APPROVED', 'SHIPPED', 'RECEIVED', 'CANCELLED'))
 );
 
 CREATE TABLE work_order (
@@ -68,8 +70,33 @@ CREATE TABLE tool_event (
     CONSTRAINT fk_event_tool FOREIGN KEY (tool_id) REFERENCES tool (id)
 );
 
+-- Sign-in accounts. Passwords are stored only as PBKDF2 hashes (pbkdf2_sha256$iterations$salt$hash).
+CREATE TABLE app_user (
+    id             INT AUTO_INCREMENT PRIMARY KEY,
+    username       VARCHAR(30)   NOT NULL UNIQUE,
+    full_name      VARCHAR(60)   NOT NULL,
+    role           VARCHAR(12)   NOT NULL,
+    password_hash  VARCHAR(200)  NOT NULL,
+    active         BOOLEAN       NOT NULL DEFAULT TRUE,
+    failed_logins  INT           NOT NULL DEFAULT 0,
+    locked_until   TIMESTAMP     NULL,
+    last_login     TIMESTAMP     NULL,
+    CONSTRAINT chk_user_role CHECK (role IN ('TECHNICIAN', 'SUPERVISOR', 'VIEWER'))
+);
+
+-- Every sign-in attempt, successful or not, for the supervisors' security review.
+CREATE TABLE sign_in_log (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    username    VARCHAR(30)  NOT NULL,
+    event_time  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    outcome     VARCHAR(20)  NOT NULL,
+    ip_address  VARCHAR(45)
+);
+
 CREATE INDEX idx_tool_status ON tool (status);
 CREATE INDEX idx_tool_cert_due ON tool (cert_due);
 CREATE INDEX idx_transfer_status ON transfer (status);
 CREATE INDEX idx_work_order_status ON work_order (status);
 CREATE INDEX idx_event_tool ON tool_event (tool_id, event_time);
+CREATE INDEX idx_event_time ON tool_event (event_time);
+CREATE INDEX idx_sign_in_time ON sign_in_log (event_time);

@@ -34,15 +34,15 @@ INSERT INTO tool (serial_no, tool_type, category, base_id, status, location, cer
     ('WL-1088', 'Wireline logging tool', 'Wireline', 5, 'AVAILABLE', NULL, DATE_ADD(CURDATE(), INTERVAL 365 DAY), DATE_ADD(CURDATE(), INTERVAL 0 DAY)),
     ('MTR-3140', 'Downhole mud motor', 'Drilling', 3, 'ON_JOB', 'Rig Seroja-1', DATE_ADD(CURDATE(), INTERVAL 75 DAY), DATE_ADD(CURDATE(), INTERVAL -95 DAY));
 
-INSERT INTO transfer (tool_id, from_base_id, to_base_id, status, requested_by, requested_at, eta, shipped_at, received_at, note) VALUES
-    (7, 2, 3, 'SHIPPED', 'Farah Nadia', DATE_ADD(NOW(), INTERVAL -6 DAY), DATE_ADD(CURDATE(), INTERVAL 2 DAY), DATE_ADD(NOW(), INTERVAL -4 DAY), NULL, 'For the Kenari-A drilling campaign'),
-    (21, 2, 1, 'SHIPPED', 'Jonathan Lee', DATE_ADD(NOW(), INTERVAL -9 DAY), DATE_ADD(CURDATE(), INTERVAL -1 DAY), DATE_ADD(NOW(), INTERVAL -7 DAY), NULL, 'Backup unit for Labuan wireline crew'),
-    (4, 3, 2, 'RECEIVED', 'Farah Nadia', DATE_ADD(NOW(), INTERVAL -30 DAY), DATE_ADD(CURDATE(), INTERVAL -25 DAY), DATE_ADD(NOW(), INTERVAL -28 DAY), DATE_ADD(NOW(), INTERVAL -24 DAY), NULL),
-    (11, 4, 2, 'RECEIVED', 'Jonathan Lee', DATE_ADD(NOW(), INTERVAL -60 DAY), DATE_ADD(CURDATE(), INTERVAL -54 DAY), DATE_ADD(NOW(), INTERVAL -57 DAY), DATE_ADD(NOW(), INTERVAL -52 DAY), NULL),
-    (19, 2, 1, 'RECEIVED', 'Siti Rahmah', DATE_ADD(NOW(), INTERVAL -20 DAY), DATE_ADD(CURDATE(), INTERVAL -16 DAY), DATE_ADD(NOW(), INTERVAL -18 DAY), DATE_ADD(NOW(), INTERVAL -15 DAY), NULL),
-    (16, 5, 4, 'RECEIVED', 'Farah Nadia', DATE_ADD(NOW(), INTERVAL -45 DAY), DATE_ADD(CURDATE(), INTERVAL -40 DAY), DATE_ADD(NOW(), INTERVAL -43 DAY), DATE_ADD(NOW(), INTERVAL -39 DAY), 'After workshop overhaul'),
-    (1, 3, 4, 'REQUESTED', 'Jonathan Lee', DATE_ADD(NOW(), INTERVAL -1 DAY), DATE_ADD(CURDATE(), INTERVAL 5 DAY), NULL, NULL, 'Requested by Bintulu wireline crew'),
-    (14, 5, 1, 'CANCELLED', 'Siti Rahmah', DATE_ADD(NOW(), INTERVAL -12 DAY), DATE_ADD(CURDATE(), INTERVAL -5 DAY), NULL, NULL, 'Job postponed');
+INSERT INTO transfer (tool_id, from_base_id, to_base_id, status, requested_by, requested_at, approved_by, approved_at, eta, shipped_at, received_at, note) VALUES
+    (7, 2, 3, 'SHIPPED', 'Farah Nadia', DATE_ADD(NOW(), INTERVAL -6 DAY), 'Jonathan Lee', DATE_ADD(NOW(), INTERVAL -5 DAY), DATE_ADD(CURDATE(), INTERVAL 2 DAY), DATE_ADD(NOW(), INTERVAL -4 DAY), NULL, 'For the Kenari-A drilling campaign'),
+    (21, 2, 1, 'SHIPPED', 'Jonathan Lee', DATE_ADD(NOW(), INTERVAL -9 DAY), 'Farah Nadia', DATE_ADD(NOW(), INTERVAL -8 DAY), DATE_ADD(CURDATE(), INTERVAL -1 DAY), DATE_ADD(NOW(), INTERVAL -7 DAY), NULL, 'Backup unit for Labuan wireline crew'),
+    (4, 3, 2, 'RECEIVED', 'Farah Nadia', DATE_ADD(NOW(), INTERVAL -30 DAY), 'Jonathan Lee', DATE_ADD(NOW(), INTERVAL -29 DAY), DATE_ADD(CURDATE(), INTERVAL -25 DAY), DATE_ADD(NOW(), INTERVAL -28 DAY), DATE_ADD(NOW(), INTERVAL -24 DAY), NULL),
+    (11, 4, 2, 'RECEIVED', 'Jonathan Lee', DATE_ADD(NOW(), INTERVAL -60 DAY), 'Farah Nadia', DATE_ADD(NOW(), INTERVAL -59 DAY), DATE_ADD(CURDATE(), INTERVAL -54 DAY), DATE_ADD(NOW(), INTERVAL -57 DAY), DATE_ADD(NOW(), INTERVAL -52 DAY), NULL),
+    (19, 2, 1, 'RECEIVED', 'Siti Rahmah', DATE_ADD(NOW(), INTERVAL -20 DAY), 'Farah Nadia', DATE_ADD(NOW(), INTERVAL -19 DAY), DATE_ADD(CURDATE(), INTERVAL -16 DAY), DATE_ADD(NOW(), INTERVAL -18 DAY), DATE_ADD(NOW(), INTERVAL -15 DAY), NULL),
+    (16, 5, 4, 'RECEIVED', 'Farah Nadia', DATE_ADD(NOW(), INTERVAL -45 DAY), 'Jonathan Lee', DATE_ADD(NOW(), INTERVAL -44 DAY), DATE_ADD(CURDATE(), INTERVAL -40 DAY), DATE_ADD(NOW(), INTERVAL -43 DAY), DATE_ADD(NOW(), INTERVAL -39 DAY), 'After workshop overhaul'),
+    (1, 3, 4, 'REQUESTED', 'Jonathan Lee', DATE_ADD(NOW(), INTERVAL -1 DAY), NULL, NULL, DATE_ADD(CURDATE(), INTERVAL 5 DAY), NULL, NULL, 'Requested by Bintulu wireline crew'),
+    (14, 5, 1, 'CANCELLED', 'Siti Rahmah', DATE_ADD(NOW(), INTERVAL -12 DAY), NULL, NULL, DATE_ADD(CURDATE(), INTERVAL -5 DAY), NULL, NULL, 'Job postponed');
 
 INSERT INTO work_order (tool_id, type, title, description, priority, status, assignee, due_date, created_at, completed_at) VALUES
     (3, 'POST_JOB_INSPECTION', 'Post-job inspection after Rig Kenari-A run', 'Check sonde housing and O-rings; run shop calibration.', 'MEDIUM', 'IN_PROGRESS', 'Aiman Hakim', DATE_ADD(CURDATE(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL -2 DAY), NULL),
@@ -103,3 +103,12 @@ INSERT INTO tool_event (tool_id, event_time, event_type, description, actor) VAL
     (23, DATE_ADD(NOW(), INTERVAL 0 DAY), 'MAINTENANCE', 'Annual calibration and certification completed', 'Siti Rahmah'),
     (8, DATE_ADD(NOW(), INTERVAL -6 DAY), 'WORK_ORDER', 'Repair opened: replace pulser seal', 'Kumar Selvam'),
     (22, DATE_ADD(NOW(), INTERVAL -1 DAY), 'WORK_ORDER', 'Recertification opened, assigned to Kumar Selvam', 'Kumar Selvam');
+
+-- Demo sign-in accounts. Every password is demo1234; only the PBKDF2 hash is stored.
+INSERT INTO app_user (username, full_name, role, password_hash) VALUES
+    ('farah', 'Farah Nadia', 'SUPERVISOR', 'pbkdf2_sha256$600000$FNiFWzv6KoueQT14EMscjA==$FjdBYLYp3aELXbc5h+ggXYs1IdlcAK5XRLOu158KypQ='),
+    ('jonathan', 'Jonathan Lee', 'SUPERVISOR', 'pbkdf2_sha256$600000$7IuSgQLbLH14RqJ3g9SBUA==$FPj/lUDx/XKHmQdc437Hd/q5kmtPnalozVSAALFui8Q='),
+    ('siti', 'Siti Rahmah', 'TECHNICIAN', 'pbkdf2_sha256$600000$hD5RoSiJb0yffZCw31lJiQ==$/tb5RvCWBqQr4GPY6tfT+DgwRK29frWCWlG3/l5kb1c='),
+    ('aiman', 'Aiman Hakim', 'TECHNICIAN', 'pbkdf2_sha256$600000$2gcwYOK0mX1kkgR7EeugNQ==$Sr6ZShX2kWYdBZH02vobuo5hs2DCc9vNc8LzQoeyhvs='),
+    ('kumar', 'Kumar Selvam', 'TECHNICIAN', 'pbkdf2_sha256$600000$gvy+GuSMRKn+PYqsMbcnwQ==$752ftiT15vvuiIlbWokdz6xrIV5vE8uQ87B8c/eJmYk='),
+    ('viewer', 'Guest Viewer', 'VIEWER', 'pbkdf2_sha256$600000$4ViY8h+VK11Su1foP/pv6w==$JqWaA0rfwJYRHuIm0wCLmdgGzjwWXBTCfkc+kvO+AaA=');
