@@ -56,8 +56,12 @@ public final class Csrf {
 
         /** maxAge: -1 for a browser-session cookie, 0 to delete. */
         static void write(HttpServletRequest req, HttpServletResponse res, String name, String value, int maxAge) {
+            write(req, res, name, value, maxAge, req.getContextPath().isEmpty() ? "/" : req.getContextPath());
+        }
+
+        static void write(HttpServletRequest req, HttpServletResponse res, String name, String value, int maxAge, String path) {
             Cookie c = new Cookie(name, value);
-            c.setPath(req.getContextPath().isEmpty() ? "/" : req.getContextPath());
+            c.setPath(path);
             c.setHttpOnly(true);
             c.setMaxAge(maxAge);
             c.setSecure(req.isSecure() || "https".equalsIgnoreCase(req.getHeader("X-Forwarded-Proto")));

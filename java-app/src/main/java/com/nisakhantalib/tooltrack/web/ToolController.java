@@ -3,7 +3,7 @@ package com.nisakhantalib.tooltrack.web;
 import com.nisakhantalib.tooltrack.model.Tool;
 import com.nisakhantalib.tooltrack.model.ToolStatus;
 import com.nisakhantalib.tooltrack.model.WorkOrder;
-import com.nisakhantalib.tooltrack.service.People;
+import com.nisakhantalib.tooltrack.security.CurrentUser;
 import com.nisakhantalib.tooltrack.service.RuleException;
 import com.nisakhantalib.tooltrack.service.ToolService;
 import com.nisakhantalib.tooltrack.service.ValidationException;
@@ -13,6 +13,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -52,16 +53,15 @@ public class ToolController {
         model.addAttribute("transfers", tools.transfers(null, id));
         model.addAttribute("bases", tools.bases());
         model.addAttribute("rigs", RIGS);
-        model.addAttribute("coordinators", People.COORDINATORS);
         model.addAttribute("minDate", tools.today());
         return "tool";
     }
 
     @PostMapping("/tools/dispatch")
     public String dispatch(@RequestParam("id") int id, @RequestParam(required = false) String rig,
-                           @RequestParam(required = false) String actor, RedirectAttributes ra) {
+                           @RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser me, RedirectAttributes ra) {
         try {
-            Tool t = tools.dispatch(id, rig, actor);
+            Tool t = tools.dispatch(id, rig, me.fullName());
             Flash.ok(ra, t.getSerialNo() + " sent to " + t.getLocation() + ".");
         } catch (RuleException | ValidationException e) {
             Flash.error(ra, e);
@@ -70,9 +70,10 @@ public class ToolController {
     }
 
     @PostMapping("/tools/return")
-    public String returnFromJob(@RequestParam("id") int id, @RequestParam(required = false) String actor, RedirectAttributes ra) {
+    public String returnFromJob(@RequestParam("id") int id, @RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser me,
+                                RedirectAttributes ra) {
         try {
-            WorkOrder w = tools.returnFromJob(id, actor);
+            WorkOrder w = tools.returnFromJob(id, me.fullName());
             Flash.ok(ra, "Back at base and in maintenance. " + w.getReference() + " (post-job inspection) opened, due " + w.getDueText() + ".");
         } catch (RuleException e) {
             Flash.error(ra, e);

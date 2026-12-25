@@ -5,6 +5,7 @@ import com.nisakhantalib.tooltrack.model.Tool;
 import com.nisakhantalib.tooltrack.model.ToolEvent;
 import com.nisakhantalib.tooltrack.model.Transfer;
 import com.nisakhantalib.tooltrack.model.WorkOrder;
+import com.nisakhantalib.tooltrack.service.Actor;
 import com.nisakhantalib.tooltrack.service.DashboardService;
 import com.nisakhantalib.tooltrack.service.NewWorkOrder;
 import com.nisakhantalib.tooltrack.service.Page;
@@ -25,8 +26,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
- * REST API for other systems and for the PHP analytics module. Reads are open; POST and PATCH need the
- * X-API-Key header (ApiKeyInterceptor). Errors become JSON in ApiExceptionHandler.
+ * REST API for other systems, the PHP module and the Python scripts. Reads are open; POST and PATCH need the
+ * X-API-Key header (ApiKeyInterceptor). A caller with the key is a trusted system: it acts with supervisor rights,
+ * and the "actor" it sends is written to the history. Errors become JSON in ApiExceptionHandler.
  */
 @RestController
 @RequestMapping("/api")
@@ -59,6 +61,13 @@ public class ApiController {
         return tools.history(id);
     }
 
+    @PostMapping("/tools")
+    public ResponseEntity<Tool> createTool(@RequestBody Map<String, Object> body) {
+        Tool t = tools.create(text(body, "serialNo"), text(body, "toolType"), text(body, "category"), text(body, "baseCode"),
+            text(body, "certDue"), text(body, "lastService"), text(body, "actor"));
+        return ResponseEntity.created(location(t.getId())).body(t);
+    }
+
     @PostMapping("/tools/{id}/dispatch")
     public Tool dispatch(@PathVariable("id") int id, @RequestBody Map<String, Object> body) {
         return tools.dispatch(id, text(body, "rig"), text(body, "actor"));
@@ -82,14 +91,15 @@ public class ApiController {
         return ResponseEntity.created(location(x.getId())).body(x);
     }
 
-    @PostMapping("/transfers/{id}/{action:ship|receive|cancel}")
+    @PostMapping("/transfers/{id}/{action:approve|ship|receive|cancel}")
     public Transfer transferAction(@PathVariable("id") int id, @PathVariable("action") String action,
                                    @RequestBody(required = false) Map<String, Object> body) {
         String actor = body == null ? null : text(body, "actor");
         return switch (action) {
+            case "approve" -> tools.approve(id, Actor.system(actor));
             case "ship" -> tools.ship(id, actor);
             case "receive" -> tools.receive(id, actor);
-            default -> tools.cancel(id, actor);
+            default -> tools.cancel(id, Actor.system(actor));
         };
     }
 
@@ -111,7 +121,7 @@ public class ApiController {
 
     @PatchMapping("/work-orders/{id}/status")
     public WorkOrder changeStatus(@PathVariable("id") int id, @RequestBody Map<String, Object> body) {
-        return workOrders.changeStatus(id, text(body, "status"), text(body, "actor"));
+        return workOrders.changeStatus(id, text(body, "status"), Actor.system(text(body, "actor")));
     }
 
     @GetMapping("/summary")

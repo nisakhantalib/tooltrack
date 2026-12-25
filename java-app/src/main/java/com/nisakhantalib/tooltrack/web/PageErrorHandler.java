@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 
 /** For the HTML pages: shows Tomcat's error page (WEB-INF/jsp/error.jsp) with the right status code. */
 @ControllerAdvice(assignableTypes = {DashboardController.class, ToolController.class, TransferController.class,
-    WorkOrderController.class, ReportController.class})
+    WorkOrderController.class, ReportController.class, ActivityController.class, AuthController.class})
 public class PageErrorHandler {
 
     @ExceptionHandler(NotFoundException.class)

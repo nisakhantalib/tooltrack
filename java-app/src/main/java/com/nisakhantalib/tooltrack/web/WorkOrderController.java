@@ -5,6 +5,10 @@ import com.nisakhantalib.tooltrack.model.ToolStatus;
 import com.nisakhantalib.tooltrack.model.WorkOrder;
 import com.nisakhantalib.tooltrack.model.WorkOrderStatus;
 import com.nisakhantalib.tooltrack.model.WorkOrderType;
+import com.nisakhantalib.tooltrack.model.Role;
+import com.nisakhantalib.tooltrack.security.Allowed;
+import com.nisakhantalib.tooltrack.security.CurrentUser;
+import com.nisakhantalib.tooltrack.service.Actor;
 import com.nisakhantalib.tooltrack.service.NewWorkOrder;
 import com.nisakhantalib.tooltrack.service.People;
 import com.nisakhantalib.tooltrack.service.RuleException;
@@ -17,6 +21,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -45,6 +50,7 @@ public class WorkOrderController {
     }
 
     @GetMapping("/work-orders/new")
+    @Allowed({Role.TECHNICIAN, Role.SUPERVISOR})
     public String newForm(@RequestParam(required = false) String toolId, @RequestParam(required = false) String type, Model model) {
         // ?type=CERTIFICATION comes from the "certificate expired" box on a tool's page
         String t = "CERTIFICATION".equals(type) ? type : "REPAIR";
@@ -56,11 +62,11 @@ public class WorkOrderController {
     public String create(@RequestParam(required = false) String toolId, @RequestParam(required = false) String type,
                          @RequestParam(required = false) String title, @RequestParam(required = false) String description,
                          @RequestParam(required = false) String priority, @RequestParam(required = false) String assignee,
-                         @RequestParam(required = false) String dueDate, @RequestParam(required = false) String actor,
+                         @RequestParam(required = false) String dueDate, @RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser me,
                          Model model, HttpServletResponse res, RedirectAttributes ra) {
         NewWorkOrder input = new NewWorkOrder(toolId, type, title, description, priority, assignee, dueDate);
         try {
-            WorkOrder w = workOrders.create(input, actor == null || actor.isBlank() ? assignee : actor);
+            WorkOrder w = workOrders.create(input, me.fullName());
             Flash.ok(ra, w.getReference() + " opened for " + w.getToolSerial() + ".");
             return "redirect:/work-orders/view?id=" + w.getId();
         } catch (ValidationException e) {
@@ -76,16 +82,23 @@ public class WorkOrderController {
     @GetMapping("/work-orders/view")
     public String view(@RequestParam("id") int id, Model model) {
         model.addAttribute("nav", "work-orders");
-        model.addAttribute("w", workOrders.get(id));
-        model.addAttribute("people", People.EVERYONE);
+        WorkOrder w = workOrders.get(id);
+        model.addAttribute("w", w);
+        // For each next step: null if anyone can take it, otherwise why a supervisor is needed.
+        java.util.Map<String, String> supervisorOnly = new java.util.HashMap<>();
+        for (WorkOrderStatus next : w.getStatus().nextAllowed()) {
+            String why = WorkOrderService.needsSupervisor(w, next);
+            if (why != null) supervisorOnly.put(next.name(), why);
+        }
+        model.addAttribute("supervisorOnly", supervisorOnly);
         return "work-order";
     }
 
     @PostMapping("/work-orders/status")
     public String changeStatus(@RequestParam("id") int id, @RequestParam("status") String status,
-                               @RequestParam(required = false) String actor, RedirectAttributes ra) {
+                               @RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser me, RedirectAttributes ra) {
         try {
-            WorkOrder w = workOrders.changeStatus(id, status, actor);
+            WorkOrder w = workOrders.changeStatus(id, status, new Actor(me.fullName(), me.role()));
             Flash.ok(ra, w.getReference() + " is now " + w.getStatus().getLabel().toLowerCase() + ".");
         } catch (RuleException | ValidationException e) {
             Flash.error(ra, e);
