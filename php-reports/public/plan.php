@@ -18,7 +18,7 @@ $https = ($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO
 $csrf = $_COOKIE[CSRF_COOKIE] ?? '';
 if (!preg_match('/^[A-Za-z0-9_-]{43}$/', $csrf)) {
     $csrf = Session::b64url(random_bytes(32));
-    setcookie(CSRF_COOKIE, $csrf, ['path' => '/analytics', 'httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
+    setcookie(CSRF_COOKIE, $csrf, ['path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
 }
 
 $me = (new Session($config['session_secret']))->verify($_COOKIE[Session::COOKIE] ?? null, time());
