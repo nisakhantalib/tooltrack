@@ -22,6 +22,7 @@
                 <c:otherwise>
                     <div class="steps">
                         <div class="${x.status == 'REQUESTED' ? 'current' : 'done'}">Requested</div>
+                        <div class="${x.status == 'APPROVED' ? 'current' : (x.status == 'REQUESTED' ? '' : 'done')}">Approved</div>
                         <div class="${x.status == 'SHIPPED' ? 'current' : (x.status == 'RECEIVED' ? 'done' : '')}">Shipped</div>
                         <div class="${x.status == 'RECEIVED' ? 'done' : ''}">Received</div>
                     </div>
@@ -38,6 +39,7 @@
             <div class="card-body">
                 <dl class="kv">
                     <dt>Requested</dt><dd><c:out value="${x.requestedText}"/> by <c:out value="${x.requestedBy}"/></dd>
+                    <dt>Approved</dt><dd><c:choose><c:when test="${not empty x.approvedBy}"><c:out value="${x.approvedText}"/> by <c:out value="${x.approvedBy}"/></c:when><c:otherwise>Not yet</c:otherwise></c:choose></dd>
                     <dt>Expected arrival</dt><dd><c:out value="${x.etaText}"/></dd>
                     <dt>Shipped</dt><dd><c:out value="${empty x.shippedText ? '-' : x.shippedText}"/></dd>
                     <dt>Received</dt><dd><c:out value="${empty x.receivedText ? '-' : x.receivedText}"/></dd>
@@ -53,28 +55,48 @@
             <p>Printable PDF with the route, tool details and sign-off boxes for the sender and receiver.</p>
             <a class="btn secondary" href="${ctx}/transfers/note.pdf?id=${x.id}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Open transfer note (PDF)</a>
         </div>
-        <c:if test="${x.status.open}">
+        <c:if test="${x.status.open and not me.canChange()}">
+            <div class="action"><h3>Read-only</h3><p>Viewer accounts can't move transfers.</p></div>
+        </c:if>
+        <c:if test="${x.status == 'REQUESTED' and me.canChange()}">
             <div class="action">
-                <h3><c:out value="${x.status == 'REQUESTED' ? 'Ship the tool' : 'Confirm arrival'}"/></h3>
-                <p><c:out value="${x.status == 'REQUESTED' ? 'The tool is marked in transit and leaves the sending base.' : 'The tool joins the receiving base and becomes available there.'}"/></p>
-                <form method="post" action="${ctx}/transfers/${x.status == 'REQUESTED' ? 'ship' : 'receive'}">
+                <h3>Supervisor approval</h3>
+                <c:choose>
+                    <c:when test="${not me.supervisor}">
+                        <p>Waiting for a base supervisor to approve it. It can ship once approved.</p>
+                    </c:when>
+                    <c:when test="${me.fullName == x.requestedBy}">
+                        <div class="blocked">You requested this transfer, so another supervisor has to approve it (separation of duties).</div>
+                    </c:when>
+                    <c:otherwise>
+                        <p>Check the route and the tool's certificate (valid until <c:out value="${x.toolCertDueText}"/>), then approve. Your name is recorded.</p>
+                        <form method="post" action="${ctx}/transfers/approve">
+                            <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="id" value="${x.id}">
+                            <button class="btn green" type="submit">Approve transfer</button>
+                        </form>
+                    </c:otherwise>
+                </c:choose>
+            </div>
+        </c:if>
+        <c:if test="${(x.status == 'APPROVED' or x.status == 'SHIPPED') and me.canChange()}">
+            <div class="action">
+                <h3><c:out value="${x.status == 'APPROVED' ? 'Ship the tool' : 'Confirm arrival'}"/></h3>
+                <p><c:out value="${x.status == 'APPROVED' ? 'The tool is marked in transit and leaves the sending base.' : 'The tool joins the receiving base and becomes available there.'}"/></p>
+                <form method="post" action="${ctx}/transfers/${x.status == 'APPROVED' ? 'ship' : 'receive'}">
                     <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="id" value="${x.id}">
-                    <div class="field"><label for="actor">Done by</label>
-                        <select id="actor" name="actor"><c:forEach var="p" items="${coordinators}"><option><c:out value="${p}"/></option></c:forEach></select></div>
-                    <button class="btn" type="submit"><c:out value="${x.status == 'REQUESTED' ? 'Mark as shipped' : 'Mark as received'}"/></button>
+                    <button class="btn" type="submit"><c:out value="${x.status == 'APPROVED' ? 'Mark as shipped' : 'Mark as received'}"/></button>
                 </form>
             </div>
-            <c:if test="${x.status == 'REQUESTED'}">
+        </c:if>
+        <c:if test="${x.status.pending and me.supervisor}">
             <div class="action">
                 <h3>Cancel transfer</h3>
                 <p>The tool stays at <c:out value="${x.fromBaseName}"/>. Once shipped, a transfer can only be received.</p>
                 <form method="post" action="${ctx}/transfers/cancel">
                     <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="id" value="${x.id}">
-                    <input type="hidden" name="actor" value="${coordinators[0]}">
                     <button class="btn danger" type="submit">Cancel transfer</button>
                 </form>
             </div>
-            </c:if>
         </c:if>
     </section>
 </div>

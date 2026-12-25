@@ -57,13 +57,24 @@
                 <div class="action">
                     <c:if test="${w.type == 'CERTIFICATION'}"><p class="alert info">Marking a certification as done renews the tool's certificate for 12 months.</p></c:if>
                     <p>When the last open work order on <c:out value="${w.toolSerial}"/> is closed, the tool goes back to available.</p>
+                    <c:if test="${not me.canChange()}"><p class="muted">Viewer accounts can't change work orders.</p></c:if>
+                    <c:if test="${me.canChange()}">
                     <c:forEach var="next" items="${w.status.nextAllowed()}">
-                        <form method="post" action="${ctx}/work-orders/status">
-                            <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="id" value="${w.id}">
-                            <input type="hidden" name="status" value="${next}"><input type="hidden" name="actor" value="${w.assignee}">
-                            <button class="btn ${next == 'CANCELLED' ? 'danger' : (next == 'DONE' ? 'green' : '')}" type="submit"><c:out value="${next.action}"/></button>
-                        </form>
+                        <c:set var="why" value="${supervisorOnly[next.name()]}"/>
+                        <c:choose>
+                            <c:when test="${not empty why and not me.supervisor}">
+                                <div class="blocked"><c:out value="${next.action}"/>: <c:out value="${why}"/>.</div>
+                            </c:when>
+                            <c:otherwise>
+                                <form method="post" action="${ctx}/work-orders/status">
+                                    <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="id" value="${w.id}">
+                                    <input type="hidden" name="status" value="${next}">
+                                    <button class="btn ${next == 'CANCELLED' ? 'danger' : (next == 'DONE' ? 'green' : '')}" type="submit"><c:out value="${next.action}"/><c:if test="${not empty why}"> (supervisor sign-off)</c:if></button>
+                                </form>
+                            </c:otherwise>
+                        </c:choose>
                     </c:forEach>
+                    </c:if>
                 </div>
             </c:otherwise>
         </c:choose>

@@ -30,7 +30,7 @@
 <div class="grid-side">
     <div class="stack">
         <section class="card">
-            <div class="card-head"><h2>Work orders</h2><a class="btn secondary small" href="${ctx}/work-orders/new?toolId=${t.id}">Raise work order</a></div>
+            <div class="card-head"><h2>Work orders</h2><c:if test="${me.canChange()}"><a class="btn secondary small" href="${ctx}/work-orders/new?toolId=${t.id}">Raise work order</a></c:if></div>
             <div class="table-wrap">
                 <table class="grid">
                     <thead><tr><th>Work order</th><th>Type</th><th>Status</th><th>Due</th><th>Done</th></tr></thead>
@@ -82,24 +82,23 @@
     <section class="card">
         <div class="card-head"><h2>Actions</h2></div>
         <c:choose>
+            <c:when test="${not me.canChange()}">
+                <div class="action"><h3>Read-only</h3><p>Viewer accounts can see this tool and its history but can't change it.</p></div>
+            </c:when>
             <c:when test="${t.status == 'AVAILABLE'}">
                 <div class="action">
                     <h3>Send to a rig</h3>
                     <c:choose>
                         <c:when test="${t.certExpired}"><div class="blocked">Certificate expired on <c:out value="${t.certDueText}"/>. Raise a certification work order first.</div>
-                            <p></p><a class="btn small" href="${ctx}/work-orders/new?toolId=${t.id}&amp;type=CERTIFICATION">Raise certification work order</a></c:when>
+                            <p></p><c:if test="${me.canChange()}"><a class="btn small" href="${ctx}/work-orders/new?toolId=${t.id}&amp;type=CERTIFICATION">Raise certification work order</a></c:if></c:when>
                         <c:when test="${t.pendingTransfer}"><div class="blocked">A transfer is waiting to ship. Ship or cancel it first.</div></c:when>
                         <c:when test="${t.openWorkOrders > 0}"><div class="blocked">Close the open work orders first.</div></c:when>
                         <c:otherwise>
                             <p>The tool leaves the base and is marked on job.</p>
                             <form method="post" action="${ctx}/tools/dispatch">
                                 <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="id" value="${t.id}">
-                                <div class="row">
-                                    <div class="field"><label for="rig">Rig or platform</label>
-                                        <select id="rig" name="rig"><c:forEach var="r" items="${rigs}"><option><c:out value="${r}"/></option></c:forEach></select></div>
-                                    <div class="field"><label for="actor1">Done by</label>
-                                        <select id="actor1" name="actor"><c:forEach var="p" items="${coordinators}"><option><c:out value="${p}"/></option></c:forEach></select></div>
-                                </div>
+                                <div class="field"><label for="rig">Rig or platform</label>
+                                    <select id="rig" name="rig"><c:forEach var="r" items="${rigs}"><option><c:out value="${r}"/></option></c:forEach></select></div>
                                 <button class="btn" type="submit">Send to rig</button>
                             </form>
                         </c:otherwise>
@@ -108,7 +107,7 @@
                 <c:if test="${not t.pendingTransfer}">
                 <div class="action">
                     <h3>Transfer to another base</h3>
-                    <p>Creates a transfer request with a printable transfer note.</p>
+                    <p>Creates a transfer request in your name. A base supervisor other than you approves it before it can ship.</p>
                     <form method="post" action="${ctx}/transfers/new">
                         <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="toolId" value="${t.id}">
                         <div class="row">
@@ -116,8 +115,6 @@
                                 <select id="toBaseId" name="toBaseId"><c:forEach var="b" items="${bases}"><c:if test="${b.id != t.baseId}"><option value="${b.id}"><c:out value="${b.name}"/></option></c:if></c:forEach></select></div>
                             <div class="field"><label for="eta">Expected arrival</label><input id="eta" type="date" name="eta" min="${minDate}" value="${minDate.plusDays(5)}"></div>
                         </div>
-                        <div class="field"><label for="requestedBy">Requested by</label>
-                            <select id="requestedBy" name="requestedBy"><c:forEach var="p" items="${coordinators}"><option><c:out value="${p}"/></option></c:forEach></select></div>
                         <div class="field"><label for="note">Note (optional)</label><input id="note" name="note" maxlength="255" placeholder="For example: for the Kenari-A campaign"></div>
                         <button class="btn secondary" type="submit">Request transfer</button>
                     </form>
@@ -130,15 +127,13 @@
                     <p>The tool comes back into maintenance and a post-job inspection is opened automatically, due in 3 days.</p>
                     <form method="post" action="${ctx}/tools/return">
                         <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="id" value="${t.id}">
-                        <div class="field"><label for="actor2">Done by</label>
-                            <select id="actor2" name="actor"><c:forEach var="p" items="${coordinators}"><option><c:out value="${p}"/></option></c:forEach></select></div>
                         <button class="btn" type="submit">Return to base</button>
                     </form>
                 </div>
             </c:when>
             <c:when test="${t.status == 'IN_MAINTENANCE'}">
                 <div class="action"><h3>In maintenance</h3><p>The tool goes back into service automatically when its last open work order is closed.</p>
-                    <a class="btn secondary small" href="${ctx}/work-orders/new?toolId=${t.id}">Raise another work order</a></div>
+                    <c:if test="${me.canChange()}"><a class="btn secondary small" href="${ctx}/work-orders/new?toolId=${t.id}">Raise another work order</a></c:if></div>
             </c:when>
             <c:otherwise>
                 <div class="action"><h3>In transit</h3><p><c:out value="${t.location}"/>. Mark it received from the transfer page when it arrives.</p></div>

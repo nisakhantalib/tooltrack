@@ -23,6 +23,8 @@
         <div class="nav-label">Insight</div>
         <a href="${ctx}/reports" class="${nav == 'reports' ? 'active' : ''}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Reports</a>
         <c:if test="${not empty analyticsUrl}"><a href="<c:out value='${analyticsUrl}'/>"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>Analytics (PHP)</a></c:if>
+        <a href="${ctx}/activity" class="${nav == 'activity' ? 'active' : ''}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Activity log</a>
+        <c:if test="${me.supervisor}"><a href="${ctx}/team" class="${nav == 'team' ? 'active' : ''}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Team &amp; sign-ins</a></c:if>
         <a href="${ctx}/api/summary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H6a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-2"/></svg>REST API</a>
     </nav>
     <div class="sidebar-foot">Personal portfolio project.<br>All tools, bases and people are fictional sample data.</div>
@@ -39,8 +41,16 @@
             <label class="sr-only" for="global-q">Search tools</label>
             <input id="global-q" type="search" name="q" placeholder="Search serial or tool type…">
         </form>
+        <c:if test="${not empty me}">
+        <div class="user-chip">
+            <span class="avatar" aria-hidden="true"><c:out value="${me.initials}"/></span>
+            <span class="who"><b><c:out value="${me.fullName}"/></b><small><c:out value="${me.role.label}"/></small></span>
+            <form method="post" action="${ctx}/logout"><input type="hidden" name="_csrf" value="${csrf}"><button class="btn secondary small" type="submit">Sign out</button></form>
+        </div>
+        </c:if>
     </div>
 </header>
 <main class="content">
+<c:if test="${not empty me and not me.canChange()}"><div class="alert info" role="note">You're signed in as a viewer, so you can look at everything but not change anything. Sign in as farah or aiman to try the workflow.</div></c:if>
 <c:if test="${not empty flashOk}"><div class="alert ok" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><c:out value="${flashOk}"/></div></c:if>
 <c:if test="${not empty flashError}"><div class="alert error" role="alert"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><c:out value="${flashError}"/></div></c:if>

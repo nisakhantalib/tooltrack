@@ -19,7 +19,7 @@
                 <c:forEach var="ty" items="${types}"><option value="${ty}" ${selectedType == ty.name() ? 'selected' : ''}><c:out value="${ty.label}"/></option></c:forEach>
             </select></div>
         <button class="btn" type="submit">Apply</button>
-        <a class="btn green" href="${ctx}/work-orders/new"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New work order</a>
+        <c:if test="${me.canChange()}"><a class="btn green" href="${ctx}/work-orders/new"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New work order</a></c:if>
     </form>
     <div class="table-wrap">
         <table class="grid">
