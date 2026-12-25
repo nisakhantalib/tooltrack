@@ -28,19 +28,19 @@
                 <input id="username" name="username" autocomplete="username" required maxlength="30" value="<c:out value='${username}'/>"></div>
             <div class="field"><label for="password">Password</label>
                 <input id="password" name="password" type="password" autocomplete="current-password" required></div>
-            <button class="btn" type="submit">Sign in</button>
+            <button class="btn" type="submit" id="sign-in">Sign in</button>
         </form>
     </section>
     <section class="card">
         <h1>Demo accounts</h1>
-        <p class="muted">This is a portfolio demo with fictional data. Every account's password is <code>demo1234</code>. The data resets every day.</p>
+        <p class="muted">This is a portfolio demo with fictional data. <b>Click a username</b> to fill in the form, then press Sign in. Every password is <code>demo1234</code>, and the data resets every day.</p>
         <table class="demo-accounts">
             <thead><tr><th>Username</th><th>Role</th><th>Try this</th></tr></thead>
             <tbody>
-            <tr><td><code>farah</code></td><td>Base supervisor</td><td>Approve transfer TRF-00007 (requested by Jonathan)</td></tr>
-            <tr><td><code>jonathan</code></td><td>Base supervisor</td><td>Try to approve his own request: refused</td></tr>
-            <tr><td><code>aiman</code></td><td>Technician</td><td>Send a tool to a rig, start a work order</td></tr>
-            <tr><td><code>viewer</code></td><td>Viewer</td><td>Read-only: every button to change data is hidden</td></tr>
+            <tr><td><button type="button" class="demo-user" data-demo-user="farah" title="Fill in the form as farah">farah</button></td><td>Base supervisor</td><td>Approve transfer TRF-00007 (requested by Jonathan)</td></tr>
+            <tr><td><button type="button" class="demo-user" data-demo-user="jonathan" title="Fill in the form as jonathan">jonathan</button></td><td>Base supervisor</td><td>Try to approve his own request: refused</td></tr>
+            <tr><td><button type="button" class="demo-user" data-demo-user="aiman" title="Fill in the form as aiman">aiman</button></td><td>Technician</td><td>Send a tool to a rig, start a work order</td></tr>
+            <tr><td><button type="button" class="demo-user" data-demo-user="viewer" title="Fill in the form as viewer">viewer</button></td><td>Viewer</td><td>Read-only: every button to change data is hidden</td></tr>
             </tbody>
         </table>
         <ul class="role-list">
@@ -49,5 +49,6 @@
     </section>
 </div>
 </div>
+<script src="${ctx}/js/login.js"></script>
 </body>
 </html>
