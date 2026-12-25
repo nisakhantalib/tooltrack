@@ -1,0 +1,8 @@
+serialNo,toolType,category,baseCode,certDue,lastService
+MWD-2260,MWD tool,Drilling,LBN,2027-11-30,2026-11-28
+MWD-2261,MWD tool,Drilling,LBN,2027-11-30,2026-11-28
+ESP-5541,Electric submersible pump,Artificial lift,MRI,2027-09-15,
+wl1100,Wireline logging tool,Wireline,MRI,2027-08-01,
+CTI-6031,Coiled tubing injector head,Well intervention,KCH,2027-10-01,
+MWD-2260,MWD tool,Drilling,LBN,2027-11-30,
+JAR-4430,Drilling jar,Drilling,BTU,31/12/2027,2027-12-31
